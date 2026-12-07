@@ -383,11 +383,14 @@ class Color {
    * @returns A new colour.
    */
   static fromCSS(css: string): Color {
-    const match = /^\s*(rgba?|hsla?)\(\s*([^)]*)\)\s*$/i.exec(css);
+    // Trim first and keep the patterns free of quantifiers that can match the
+    // same characters, so a long run of spaces can't make them backtrack
+    const match = /^(rgba?|hsla?)\(([^)]*)\)$/i.exec(css.trim());
     if (!match) return Color.fromHex(css);
 
     const fn = match[1].toLowerCase();
-    const parts = match[2].split(/\s*[,/]\s*|\s+/).filter(Boolean);
+    // Commas and slashes separate channels just as spaces do
+    const parts = match[2].replace(/[,/]/g, " ").split(/\s+/).filter(Boolean);
     const fail = () => new Error(`"${css}" is not a colour Color.fromCSS can read`);
     if (parts.length < 3 || parts.length > 4) throw fail();
 
