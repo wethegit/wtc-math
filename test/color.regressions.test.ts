@@ -70,6 +70,28 @@ describe("Color.fromCSS", () => {
   });
 });
 
+describe("Color.fromCSS on long input", () => {
+  // CodeQL js/polynomial-redos: the old patterns let two quantifiers match the
+  // same spaces, so 100,000 spaces took about 5 seconds to reject
+  const time = (s: string) => {
+    const start = performance.now();
+    try {
+      Color.fromCSS(s);
+    } catch {}
+    return performance.now() - start;
+  };
+
+  it("rejects a long run of spaces in linear time", () => {
+    expect(time("rgb(" + " ".repeat(100_000))).toBeLessThan(100);
+    expect(time("rgb(1" + " ".repeat(100_000) + "x)")).toBeLessThan(100);
+    expect(time("rgb(" + ", ".repeat(50_000) + ")")).toBeLessThan(100);
+  });
+
+  it("still allows spaces around the function and its channels", () => {
+    expect(rgba(Color.fromCSS("  rgb( 255 ,  0 , 0 / 50% )  "))).toEqual([1, 0, 0, 0.5]);
+  });
+});
+
 describe("formatting", () => {
   it("toHex clamps each channel to 0–1", () => {
     expect(new Color(1.5, -0.2, 0.5).toHex()).toBe("#ff0080");
