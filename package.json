@@ -2,7 +2,7 @@
   "name": "wtc-math",
   "version": "1.4.0",
   "type": "module",
-  "description": "A math library that provides discrete components for common math operations. Includes vectors, matrices and quaternions.",
+  "description": "Vectors, matrices, quaternions, colours, planes, rays and scalar functions, laid out the way WebGL expects.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wethegit/wtc-math.git"
@@ -13,14 +13,21 @@
     "matrix",
     "quaternion",
     "2d",
-    "3d"
+    "3d",
+    "webgl",
+    "color",
+    "colour",
+    "oklab",
+    "oklch",
+    "ray",
+    "plane"
   ],
   "author": "Liam Egan <liam@wethecollective.com>",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/wethegit/wtc-math/issues"
   },
-  "homepage": "https://github.com/wethegit/wtc-math#readme",
+  "homepage": "https://wethegit.github.io/wtc-math/",
   "types": "dist/index.d.ts",
   "module": "dist/index.es.js",
   "exports": {
@@ -48,13 +55,14 @@
   "files": [
     "dist"
   ],
+  "sideEffects": false,
   "scripts": {
     "build": "rm -rf dist && vite build",
     "docs:api": "typedoc --options docs/typedoc.json",
     "docs:dev": "npm run docs:api && vitepress dev docs --port 5274 --strictPort",
     "docs:build": "npm run docs:api && vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "prepare": "husky install; npm run build",
+    "prepare": "husky; npm run build",
     "test": "vitest run",
     "bench": "npm run build && vitest bench --run --config bench/vitest.config.ts --no-file-parallelism --reporter=verbose",
     "check": "tsc --noEmit -p tsconfig.json && npm test && npm run build",
@@ -70,13 +78,11 @@
     "typedoc": "^0.28.19",
     "typedoc-plugin-markdown": "^4.14.1",
     "typedoc-vitepress-theme": "^1.1.4",
+    "typescript": "^6.0.3",
     "vite": "^8.0.13",
     "vite-plugin-dts": "^5.0.0",
     "vitepress": "1.6.4",
     "vitest": "^5.0.4",
     "vue": "^3.5.46"
-  },
-  "dependencies": {
-    "typescript": "^6.0.3"
   }
 }
