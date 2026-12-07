@@ -1,6 +1,6 @@
 # Known issues
 
-Bugs and allocation problems found while documenting the library, to fix in later releases. The TSDoc comments describe what the code does today, and the guides avoid the broken parts. Fixing one is a behaviour change, so each needs a changeset, a test, and an update to the comment that describes the current behaviour.
+Problems to fix in later releases. The TSDoc comments describe what the code does today. Fixing one is usually a behaviour change, so each needs a changeset, a test, and an update to the comment that describes the current behaviour.
 
 ## Performance
 

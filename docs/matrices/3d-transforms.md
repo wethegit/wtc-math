@@ -72,7 +72,7 @@ model.rotation // Quat
 
 Each getter makes a new object. `getTranslation(v)`, `getScaling(v)` and `getRotation(q)` write the same values into a `Vec3` or `Quat` you already have, and return it.
 
-`rotation` is only exact when the scale is the same on every axis. For Euler angles, use [`Vec3.fromRotationMatrix`](/vectors/vec3#euler-angles-from-a-matrix).
+`rotation` works for any positive scale, uniform or not, as long as there's no shear. `scaling` is always positive, so a mirrored matrix (a negative scale) doesn't come back out. For Euler angles, use [`Vec3.fromRotationMatrix`](/vectors/vec3#euler-angles-from-a-matrix).
 
 ## Applying it
 
