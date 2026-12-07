@@ -1,6 +1,6 @@
 {
   "name": "wtc-math",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "Vectors, matrices, quaternions, colours, planes, rays and scalar functions, laid out the way WebGL expects.",
   "repository": {
