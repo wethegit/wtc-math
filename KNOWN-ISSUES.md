@@ -2,34 +2,11 @@
 
 Bugs and allocation problems found while documenting the library, to fix in later releases. The TSDoc comments describe what the code does today, and the guides avoid the broken parts. Fixing one is a behaviour change, so each needs a changeset, a test, and an update to the comment that describes the current behaviour.
 
-## Matrices
-
-- **`invert` leaves a singular matrix unchanged without saying so** (Mat2, Mat3, Mat4), where `Mat3.fromMat4` returns null for the same case.
-
-## Quaternions
-
-- `Quat.rotateX`, `rotateY` and `rotateZ` ignore their `origin` argument, which is there only to match Vec4.
-
 ## Allocation in per-frame methods
 
-Many methods documented as "in place" still allocate temporary objects, which adds garbage-collection pressure in render loops. wtc-gl works around this with its own allocation-free copies in `packages/wtc-gl/src/core/matrix.ts`; once these are fixed it can drop that file. Benchmark before and after (Vitest's `bench`) so the gains are measured, not assumed.
-
-### Internal temporaries (no API change)
-
-These can use local numbers instead of temporary objects, with identical results:
-
-- **Scalar arithmetic** (Vec2, Vec3, Vec4): `addScalar`, `subtractScalar`, `multiplyScalar` and `divideScalar` each build a temporary vector, and `scale` and `normalise` go through them. `v.normalise().scale(10)` allocates two vectors.
-- **`transformByMat2`, `transformByMat3`, `transformByMat4`** (Vec2, Vec3, Vec4) clone the vector and read the matrix's `.array`, which builds a new array of up to 16 numbers. Transforming 1,000 points allocates 2,000 objects. They can read the matrix's elements directly.
-- **`transformByQuat`** (Vec3, Vec4) clones the vector and builds two temporary vectors.
-- **`rotateX`, `rotateY` and `rotateZ`** (Vec3, Vec4) call `subtractNew`, and **`distance`** calls `subtractNew` to measure a length.
-- **Matrix `multiply`, `rotate`, `invert` and `adjoint`** (Mat2, Mat3, Mat4) clone the matrix first. `Mat4.rotate` also builds a second Mat4. A clone runs the constructor and all 16 type-checked setters.
-- **`Quat.multiply` and `Quat.rotateX`, `rotateY`, `rotateZ`** clone the quaternion.
-- **`Plane` and `Ray`** run every point through `Vec3.interpolate`, which allocates a Vec3 even when given one, then use `subtractNew`, `addNew` and `multiplyScalarNew` along the way. They could read x, y and z from the `Vec3Like` directly.
-- **`Vec2.getAngle`** clones both vectors to normalise them, where it could divide the dot product by the two lengths, as `Vec3.getAngle` and `Vec4.getAngle` do.
+The in-place methods no longer allocate. What's missing is a way to do the common per-frame operations into an object you already have, so a render loop still ends up calling `New` variants and getters that allocate. wtc-gl works around this with its own allocation-free copies in `packages/wtc-gl/src/core/matrix.ts`; once the API below exists it can drop that file. `npm run bench` benchmarks the built bundle; add a benchmark for each new method.
 
 ### New allocation-free API (additive)
-
-The common per-frame operations need forms that write into an object you already have:
 
 - **Writing to a typed array:** `toArray(out, offset = 0)` on vectors, quaternions, matrices and `Color`, so uniforms can be filled without making a new array each frame (wtc-gl's `writeMat4` and `writeMat3`).
 - **Multiplying two matrices into this one:** `multiplyMatrices(a, b)` (or a static `Mat4.multiply(out, a, b)`), for model-view-projection and parent-child chains without `multiplyNew`.
@@ -38,7 +15,8 @@ The common per-frame operations need forms that write into an object you already
 - **In-place interpolation:** `lerp(v, t)` on vectors and `slerp(q, t)` on Quat, since `Vec*.lerp` and `Quat.slerp` are static and allocate. `Color` already has an in-place `lerp`.
 - **Setting from loose values without allocating:** a `set(x, y, z)` / `copy(v)` pair (`reset` and `resetToVector` exist, but `resetToVector` silently ignores anything that isn't the same class), and `Quat.setFromAxisAngle` and `setFromEuler` (wtc-gl's `quatFromEuler`).
 - **A normal matrix into an existing Mat3:** `Mat3.normalFromMat4(m)`, the in-place counterpart of `fromMat4` (wtc-gl's `normalMatrix`).
+- **Inverting with a result:** a static `invert(out, m)` on Mat2, Mat3 and Mat4 that returns `false` for a singular matrix and leaves `out` unchanged. The instance `invert` keeps leaving a singular matrix unchanged.
 
 ### Field access (measure first)
 
-Every component read goes through a getter that does `this.#x || 0`, and every write through a setter that type-checks and can throw. That isn't allocation, but it is the cost on every operation. Plain public fields, or a `Float32Array`/`Float64Array` backing store (which would also make `toArray` a single `set`), would be faster. This changes behaviour, though: NaN would be visible, bad values wouldn't throw, and a typed array changes precision or what `.array` returns. It needs a benchmark and probably a major version.
+Every component read goes through a getter that does `this.#x || 0`, and every write through a setter that type-checks and can throw. That isn't allocation, but it is the cost on every operation. Plain public fields, or a `Float32Array`/`Float64Array` backing store (which would also make `toArray` a single `set`), would be faster. This changes behaviour, though: NaN would be visible, bad values wouldn't throw, and a typed array changes precision or what `.array` returns. Measure it with `npm run bench` first; it probably needs a major version.

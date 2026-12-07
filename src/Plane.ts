@@ -11,6 +11,11 @@
  */
 import { Vec3 } from "./Vec3.js";
 import type { Vec3Like } from "./types.js";
+import { readVec3 } from "./readVec3.js";
+
+// Scratch vectors for reading arguments without allocating
+const _a = new Vec3();
+const _b = new Vec3();
 
 /**
  * An infinite plane defined by `normal · p + constant = 0`.
@@ -85,8 +90,9 @@ class Plane {
    * @returns `normal · point + constant`.
    */
   distanceTo(point: Vec3Like): number {
-    const p = Vec3.interpolate(point);
-    return this.normal.dot(p) + this.constant;
+    const p = readVec3(point, _a);
+    const n = this.normal;
+    return n.x * p.x + n.y * p.y + n.z * p.z + this.constant;
   }
 
   /**
@@ -96,8 +102,10 @@ class Plane {
    * @returns A new {@link Vec3} on the plane.
    */
   projectPoint(point: Vec3Like): Vec3 {
-    const p = Vec3.interpolate(point);
-    return p.subtractNew(this.normal.multiplyScalarNew(this.distanceTo(p)));
+    const p = readVec3(point, _a);
+    const n = this.normal;
+    const d = n.x * p.x + n.y * p.y + n.z * p.z + this.constant;
+    return new Vec3(p.x - n.x * d, p.y - n.y * d, p.z - n.z * d);
   }
 
   /**
@@ -110,14 +118,17 @@ class Plane {
    * not reach the plane or runs parallel to it.
    */
   intersectLine(start: Vec3Like, end: Vec3Like): Vec3 | null {
-    const s = Vec3.interpolate(start);
-    const e = Vec3.interpolate(end);
-    const d = e.subtractNew(s);
-    const denom = this.normal.dot(d);
+    const s = readVec3(start, _a);
+    const e = readVec3(end, _b);
+    const n = this.normal;
+    const dx = e.x - s.x || 0;
+    const dy = e.y - s.y || 0;
+    const dz = e.z - s.z || 0;
+    const denom = n.x * dx + n.y * dy + n.z * dz;
     if (Math.abs(denom) < 1e-6) return null;
-    const t = -(this.normal.dot(s) + this.constant) / denom;
+    const t = -(n.x * s.x + n.y * s.y + n.z * s.z + this.constant) / denom;
     if (t < 0 || t > 1) return null;
-    return s.addNew(d.multiplyScalar(t));
+    return new Vec3(s.x + dx * t, s.y + dy * t, s.z + dz * t);
   }
 
   /**

@@ -147,11 +147,18 @@ class Mat2 {
    * @param m The matrix to multiply by, on the right.
    */
   multiply(m: Mat2): Mat2 {
-    const o = this.clone();
-    this.a11 = o.a11 * m.a11 + o.a21 * m.a12;
-    this.a12 = o.a12 * m.a11 + o.a22 * m.a12;
-    this.a21 = o.a11 * m.a21 + o.a21 * m.a22;
-    this.a22 = o.a12 * m.a21 + o.a22 * m.a22;
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const m11 = m.a11;
+    const m12 = m.a12;
+    const m21 = m.a21;
+    const m22 = m.a22;
+    this.a11 = o11 * m11 + o21 * m12;
+    this.a12 = o12 * m11 + o22 * m12;
+    this.a21 = o11 * m21 + o21 * m22;
+    this.a22 = o12 * m21 + o22 * m22;
     return this;
   }
 
@@ -243,13 +250,16 @@ class Mat2 {
    * @param r The angle, in radians.
    */
   rotate(r: number): Mat2 {
-    const o = this.clone();
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o21 = this.a21;
+    const o22 = this.a22;
     const s = Math.sin(r);
     const c = Math.cos(r);
-    this.a11 = o.a11 * c + o.a21 * s;
-    this.a12 = o.a12 * c + o.a22 * s;
-    this.a21 = o.a11 * -s + o.a21 * c;
-    this.a22 = o.a12 * -s + o.a22 * c;
+    this.a11 = o11 * c + o21 * s;
+    this.a12 = o12 * c + o22 * s;
+    this.a21 = o11 * -s + o21 * c;
+    this.a22 = o12 * -s + o22 * c;
     return this;
   }
 
@@ -269,7 +279,10 @@ class Mat2 {
    * matrix, for chaining.
    */
   invert(): Mat2 {
-    const c = this.clone();
+    const c11 = this.a11;
+    const c12 = this.a12;
+    const c21 = this.a21;
+    const c22 = this.a22;
 
     let det = this.determinant;
 
@@ -277,10 +290,10 @@ class Mat2 {
     if (det) {
       det = 1 / det;
 
-      this.a11 = c.a22 * det;
-      this.a12 = -c.a12 * det;
-      this.a21 = -c.a21 * det;
-      this.a22 = c.a11 * det;
+      this.a11 = c22 * det;
+      this.a12 = -c12 * det;
+      this.a21 = -c21 * det;
+      this.a22 = c11 * det;
     }
 
     return this;

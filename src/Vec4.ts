@@ -1,5 +1,6 @@
 import { Vec2 } from "./Vec2.js";
 import { Vec3 } from "./Vec3.js";
+import { mat4Elements } from "./common.js";
 import type { Vec2Like, Vec3Like, Vec4Like, QuatLike, Mat4Like } from "./types.js";
 
 interface V4Q {
@@ -190,7 +191,12 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   addScalar(scalar: number): V4Q {
-    return this.add(new Vec4(scalar, scalar, scalar, scalar));
+    scalar = scalar || 0;
+    this.x += scalar;
+    this.y += scalar;
+    this.z += scalar;
+    this.w += scalar;
+    return this;
   }
   /**
    * Like `addScalar`, but returns a new vector and leaves this one unchanged.
@@ -232,7 +238,12 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   subtractScalar(scalar: number): V4Q {
-    return this.subtract(new Vec4(scalar, scalar, scalar, scalar));
+    scalar = scalar || 0;
+    this.x -= scalar;
+    this.y -= scalar;
+    this.z -= scalar;
+    this.w -= scalar;
+    return this;
   }
   /**
    * Like `subtractScalar`, but returns a new vector and leaves this one
@@ -293,8 +304,19 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   divideScalar(scalar: number): V4Q {
-    var v = new Vec4(scalar, scalar, scalar, scalar);
-    return this.divide(v);
+    scalar = scalar || 0;
+    if (scalar !== 0) {
+      this.x /= scalar;
+      this.y /= scalar;
+      this.z /= scalar;
+      this.w /= scalar;
+    } else {
+      this.x = 0;
+      this.y = 0;
+      this.z = 0;
+      this.w = 0;
+    }
+    return this;
   }
   /**
    * Like `divideScalar`, but returns a new vector and leaves this one
@@ -337,8 +359,12 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   multiplyScalar(scalar: number): V4Q {
-    var v: Vec4 = new Vec4(scalar, scalar, scalar, scalar);
-    return this.multiply(v);
+    scalar = scalar || 0;
+    this.x *= scalar;
+    this.y *= scalar;
+    this.z *= scalar;
+    this.w *= scalar;
+    return this;
   }
   /**
    * Like `multiplyScalar`, but returns a new vector and leaves this one
@@ -383,11 +409,11 @@ class Vec4 implements V4Q {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const ty = translated.y;
+    const ty = this.y - origin.y || 0;
+    const tz = this.z - origin.z || 0;
 
-    this.y = ty * c - translated.z * s + origin.y;
-    this.z = ty * s + translated.z * c + origin.z;
+    this.y = ty * c - tz * s + origin.y;
+    this.z = ty * s + tz * c + origin.z;
 
     return this;
   }
@@ -415,11 +441,11 @@ class Vec4 implements V4Q {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const tx = translated.x;
+    const tx = this.x - origin.x || 0;
+    const tz = this.z - origin.z || 0;
 
-    this.x = tx * c + translated.z * s + origin.x;
-    this.z = translated.z * c - tx * s + origin.z;
+    this.x = tx * c + tz * s + origin.x;
+    this.z = tz * c - tx * s + origin.z;
 
     return this;
   }
@@ -447,11 +473,11 @@ class Vec4 implements V4Q {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const tx = translated.x;
+    const tx = this.x - origin.x || 0;
+    const ty = this.y - origin.y || 0;
 
-    this.x = tx * c - translated.y * s + origin.x;
-    this.y = tx * s + translated.y * c + origin.y;
+    this.x = tx * c - ty * s + origin.x;
+    this.y = tx * s + ty * c + origin.y;
 
     return this;
   }
@@ -475,12 +501,15 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   transformByMat4(m: Mat4Like): V4Q {
-    const ma = Array.isArray(m) ? m : m.array;
-    const o = this.clone();
-    this.x = ma[0] * o.x + ma[4] * o.y + ma[8]  * o.z + ma[12] * o.w;
-    this.y = ma[1] * o.x + ma[5] * o.y + ma[9]  * o.z + ma[13] * o.w;
-    this.z = ma[2] * o.x + ma[6] * o.y + ma[10] * o.z + ma[14] * o.w;
-    this.w = ma[3] * o.x + ma[7] * o.y + ma[11] * o.z + ma[15] * o.w;
+    const ma = mat4Elements(m);
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const w = this.w;
+    this.x = ma[0] * x + ma[4] * y + ma[8]  * z + ma[12] * w;
+    this.y = ma[1] * x + ma[5] * y + ma[9]  * z + ma[13] * w;
+    this.z = ma[2] * x + ma[6] * y + ma[10] * z + ma[14] * w;
+    this.w = ma[3] * x + ma[7] * y + ma[11] * z + ma[15] * w;
     return this;
   }
 
@@ -503,16 +532,20 @@ class Vec4 implements V4Q {
    * @returns This vector, for chaining.
    */
   transformByQuat(q: QuatLike): V4Q {
-    const qa = Array.isArray(q) ? q : [q.x, q.y, q.z, q.w];
-    const uv = new Vec4(
-      qa[3] * this.x + qa[1] * this.z - qa[2] * this.y,
-      qa[3] * this.y + qa[2] * this.x - qa[0] * this.z,
-      qa[3] * this.z + qa[0] * this.y - qa[1] * this.x,
-      -qa[0] * this.x - qa[1] * this.y - qa[2] * this.z
-    );
-    this.x = uv.x * qa[3] + uv.w * -qa[0] + uv.y * -qa[2] - uv.z * -qa[1];
-    this.y = uv.y * qa[3] + uv.w * -qa[1] + uv.z * -qa[0] - uv.x * -qa[2];
-    this.z = uv.z * qa[3] + uv.w * -qa[2] + uv.x * -qa[1] - uv.y * -qa[0];
+    let qx: number, qy: number, qz: number, qw: number;
+    if (Array.isArray(q)) [qx, qy, qz, qw] = q;
+    else ({ x: qx, y: qy, z: qz, w: qw } = q);
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    // uv = q × (v, 0), then v' = uv × conjugate(q)
+    const uvx = qw * x + qy * z - qz * y || 0;
+    const uvy = qw * y + qz * x - qx * z || 0;
+    const uvz = qw * z + qx * y - qy * x || 0;
+    const uvw = -qx * x - qy * y - qz * z || 0;
+    this.x = uvx * qw + uvw * -qx + uvy * -qz - uvz * -qy;
+    this.y = uvy * qw + uvw * -qy + uvz * -qx - uvx * -qz;
+    this.z = uvz * qw + uvw * -qz + uvx * -qy - uvy * -qx;
     return this;
   }
 
@@ -602,7 +635,11 @@ class Vec4 implements V4Q {
    * @returns The length of the difference between the two vectors.
    */
   distance(vector: V4Q): number {
-    return this.subtractNew(vector).length;
+    const dx = this.x - vector.x || 0;
+    const dy = this.y - vector.y || 0;
+    const dz = this.z - vector.z || 0;
+    const dw = this.w - vector.w || 0;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz + dw * dw);
   }
 
   /**

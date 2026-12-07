@@ -1,4 +1,5 @@
 import { Vec2 } from "./Vec2.js";
+import { mat3Elements, mat4Elements } from "./common.js";
 import type { Vec2Like, Vec3Like, QuatLike, Mat3Like, Mat4Like } from "./types.js";
 
 /**
@@ -94,7 +95,11 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   addScalar(scalar: number): Vec3 {
-    return this.add(new Vec3(scalar, scalar, scalar));
+    scalar = scalar || 0;
+    this.x += scalar;
+    this.y += scalar;
+    this.z += scalar;
+    return this;
   }
   /**
    * Like {@link Vec3.addScalar}, but returns a new vector and leaves this one unchanged.
@@ -135,7 +140,11 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   subtractScalar(scalar: number): Vec3 {
-    return this.subtract(new Vec3(scalar, scalar, scalar));
+    scalar = scalar || 0;
+    this.x -= scalar;
+    this.y -= scalar;
+    this.z -= scalar;
+    return this;
   }
   /**
    * Like {@link Vec3.subtractScalar}, but returns a new vector and leaves this one unchanged.
@@ -190,8 +199,17 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   divideScalar(scalar: number): Vec3 {
-    var v = new Vec3(scalar, scalar, scalar);
-    return this.divide(v);
+    scalar = scalar || 0;
+    if (scalar !== 0) {
+      this.x /= scalar;
+      this.y /= scalar;
+      this.z /= scalar;
+    } else {
+      this.x = 0;
+      this.y = 0;
+      this.z = 0;
+    }
+    return this;
   }
   /**
    * Like {@link Vec3.divideScalar}, but returns a new vector and leaves this one unchanged.
@@ -232,8 +250,11 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   multiplyScalar(scalar: number): Vec3 {
-    var v = new Vec3(scalar, scalar, scalar);
-    return this.multiply(v);
+    scalar = scalar || 0;
+    this.x *= scalar;
+    this.y *= scalar;
+    this.z *= scalar;
+    return this;
   }
   /**
    * Like {@link Vec3.multiplyScalar}, but returns a new vector and leaves this one unchanged.
@@ -278,11 +299,11 @@ class Vec3 {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const ty = translated.y;
+    const ty = this.y - origin.y || 0;
+    const tz = this.z - origin.z || 0;
 
-    this.y = ty * c - translated.z * s + origin.y;
-    this.z = ty * s + translated.z * c + origin.z;
+    this.y = ty * c - tz * s + origin.y;
+    this.z = ty * s + tz * c + origin.z;
 
     return this;
   }
@@ -311,11 +332,11 @@ class Vec3 {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const tx = translated.x;
+    const tx = this.x - origin.x || 0;
+    const tz = this.z - origin.z || 0;
 
-    this.x = tx * c + translated.z * s + origin.x;
-    this.z = translated.z * c - tx * s + origin.z;
+    this.x = tx * c + tz * s + origin.x;
+    this.z = tz * c - tx * s + origin.z;
 
     return this;
   }
@@ -344,11 +365,11 @@ class Vec3 {
     const s = Math.sin(radian);
     const c = Math.cos(radian);
 
-    const translated = this.subtractNew(origin);
-    const tx = translated.x;
+    const tx = this.x - origin.x || 0;
+    const ty = this.y - origin.y || 0;
 
-    this.x = tx * c - translated.y * s + origin.x;
-    this.y = tx * s + translated.y * c + origin.y;
+    this.x = tx * c - ty * s + origin.x;
+    this.y = tx * s + ty * c + origin.y;
 
     return this;
   }
@@ -373,12 +394,14 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   transformByMat4(m: Mat4Like): Vec3 {
-    const ma = Array.isArray(m) ? m : m.array;
-    const o = this.clone();
-    const w = ma[3] * o.x + ma[7] * o.y + ma[11] * o.z + ma[15] || 1;
-    this.x = (ma[0] * o.x + ma[4] * o.y + ma[8] * o.z + ma[12]) / w;
-    this.y = (ma[1] * o.x + ma[5] * o.y + ma[9] * o.z + ma[13]) / w;
-    this.z = (ma[2] * o.x + ma[6] * o.y + ma[10] * o.z + ma[14]) / w;
+    const ma = mat4Elements(m);
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const w = ma[3] * x + ma[7] * y + ma[11] * z + ma[15] || 1;
+    this.x = (ma[0] * x + ma[4] * y + ma[8] * z + ma[12]) / w;
+    this.y = (ma[1] * x + ma[5] * y + ma[9] * z + ma[13]) / w;
+    this.z = (ma[2] * x + ma[6] * y + ma[10] * z + ma[14]) / w;
     return this;
   }
 
@@ -399,11 +422,13 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   transformByMat3(m: Mat3Like): Vec3 {
-    const ma = Array.isArray(m) ? m : m.array;
-    const o = this.clone();
-    this.x = ma[0] * o.x + ma[3] * o.y + ma[6] * o.z;
-    this.y = ma[1] * o.x + ma[4] * o.y + ma[7] * o.z;
-    this.z = ma[2] * o.x + ma[5] * o.y + ma[8] * o.z;
+    const ma = mat3Elements(m);
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    this.x = ma[0] * x + ma[3] * y + ma[6] * z;
+    this.y = ma[1] * x + ma[4] * y + ma[7] * z;
+    this.z = ma[2] * x + ma[5] * y + ma[8] * z;
     return this;
   }
 
@@ -425,22 +450,23 @@ class Vec3 {
    * @returns This vector, for chaining.
    */
   transformByQuat(q: QuatLike): Vec3 {
-    const qa = Array.isArray(q) ? q : [q.x, q.y, q.z, q.w];
-    const o = this.clone();
-    const uv = new Vec3(
-      qa[1] * o.z - qa[2] * o.y,
-      qa[2] * o.x - qa[0] * o.z,
-      qa[0] * o.y - qa[1] * o.x,
-    );
-    const uuv = new Vec3(
-      qa[1] * uv.z - qa[2] * uv.y,
-      qa[2] * uv.x - qa[0] * uv.z,
-      qa[0] * uv.y - qa[1] * uv.x,
-    );
-    uv.scale(2 * qa[3]);
-    uuv.scale(2);
-    this.add(uv);
-    this.add(uuv);
+    let qx: number, qy: number, qz: number, qw: number;
+    if (Array.isArray(q)) [qx, qy, qz, qw] = q;
+    else ({ x: qx, y: qy, z: qz, w: qw } = q);
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    // uv = q.xyz × v, uuv = q.xyz × uv; v' = v + 2w·uv + 2·uuv
+    const uvx = qy * z - qz * y || 0;
+    const uvy = qz * x - qx * z || 0;
+    const uvz = qx * y - qy * x || 0;
+    const uuvx = qy * uvz - qz * uvy || 0;
+    const uuvy = qz * uvx - qx * uvz || 0;
+    const uuvz = qx * uvy - qy * uvx || 0;
+    const w2 = 2 * qw || 0;
+    this.x = x + uvx * w2 + uuvx * 2;
+    this.y = y + uvy * w2 + uuvy * 2;
+    this.z = z + uvz * w2 + uuvz * 2;
     return this;
   }
 
@@ -519,7 +545,10 @@ class Vec3 {
    * @returns The distance.
    */
   distance(vector: Vec3): number {
-    return this.subtractNew(vector).length;
+    const dx = this.x - vector.x || 0;
+    const dy = this.y - vector.y || 0;
+    const dz = this.z - vector.z || 0;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   /**

@@ -94,12 +94,19 @@ class Quat extends Vec4 implements V4Q {
    * @returns This quaternion, for chaining.
    */
   multiply(q: V4Q): V4Q {
-    const a = this.clone();
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
+    const qx = q.x;
+    const qy = q.y;
+    const qz = q.z;
+    const qw = q.w;
 
-    this.x = a.x * q.w + a.w * q.x + a.y * q.z - a.z * q.y;
-    this.y = a.y * q.w + a.w * q.y + a.z * q.x - a.x * q.z;
-    this.z = a.z * q.w + a.w * q.z + a.x * q.y - a.y * q.x;
-    this.w = a.w * q.w - a.x * q.x - a.y * q.y - a.z * q.z;
+    this.x = ax * qw + aw * qx + ay * qz - az * qy;
+    this.y = ay * qw + aw * qy + az * qx - ax * qz;
+    this.z = az * qw + aw * qz + ax * qy - ay * qx;
+    this.w = aw * qw - ax * qx - ay * qy - az * qz;
 
     return this;
   }
@@ -126,14 +133,17 @@ class Quat extends Vec4 implements V4Q {
   rotateX(origin: V4Q, rad: number): V4Q {
     rad *= 0.5;
 
-    const a = this.clone();
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
     const s = Math.sin(rad),
       c = Math.cos(rad);
 
-    this.x = a.x * c + a.w * s;
-    this.y = a.y * c + a.z * s;
-    this.z = a.z * c - a.y * s;
-    this.w = a.w * c - a.x * s;
+    this.x = ax * c + aw * s;
+    this.y = ay * c + az * s;
+    this.z = az * c - ay * s;
+    this.w = aw * c - ax * s;
 
     return this;
   }
@@ -149,14 +159,17 @@ class Quat extends Vec4 implements V4Q {
   rotateY(origin: V4Q, rad: number): V4Q {
     rad *= 0.5;
 
-    const a = this.clone();
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
     const s = Math.sin(rad),
       c = Math.cos(rad);
 
-    this.x = a.x * c - a.z * s;
-    this.y = a.y * c + a.w * s;
-    this.z = a.z * c + a.x * s;
-    this.w = a.w * c - a.y * s;
+    this.x = ax * c - az * s;
+    this.y = ay * c + aw * s;
+    this.z = az * c + ax * s;
+    this.w = aw * c - ay * s;
 
     return this;
   }
@@ -172,14 +185,17 @@ class Quat extends Vec4 implements V4Q {
   rotateZ(origin: V4Q, rad: number): V4Q {
     rad *= 0.5;
 
-    const a = this.clone();
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
     const s = Math.sin(rad),
       c = Math.cos(rad);
 
-    this.x = a.x * c + a.y * s;
-    this.y = a.y * c - a.x * s;
-    this.z = a.z * c + a.w * s;
-    this.w = a.w * c - a.z * s;
+    this.x = ax * c + ay * s;
+    this.y = ay * c - ax * s;
+    this.z = az * c + aw * s;
+    this.w = aw * c - az * s;
 
     return this;
   }

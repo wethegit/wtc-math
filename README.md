@@ -73,6 +73,7 @@ import type { Vec2Like, Vec3Like, Vec4Like, QuatLike, Mat2Like, Mat3Like, Mat4Li
 | `npm run docs:build` | Builds the docs for GitHub Pages. |
 | `npm test` | Runs the tests. |
 | `npm run check` | Type-checks, tests and builds. This is what CI runs. |
+| `npm run bench` | Builds, then benchmarks the built bundle (`bench/`). |
 
 The docs are in `docs/`; [docs/README.md](docs/README.md) covers writing pages and examples. The API reference is generated from the TSDoc comments in `src/`, and the docs build (and the pre-commit hook) fail on an undocumented export.
 

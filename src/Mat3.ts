@@ -186,19 +186,27 @@ class Mat3 {
    * chaining.
    */
   adjoint(): Mat3 {
-    const o = this.clone();
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
+    const o31 = this.a31;
+    const o32 = this.a32;
+    const o33 = this.a33;
 
-    this.a11 = o.a22 * o.a33 - o.a23 * o.a32;
-    this.a12 = o.a13 * o.a32 - o.a12 * o.a33;
-    this.a13 = o.a12 * o.a23 - o.a13 * o.a22;
+    this.a11 = o22 * o33 - o23 * o32;
+    this.a12 = o13 * o32 - o12 * o33;
+    this.a13 = o12 * o23 - o13 * o22;
 
-    this.a21 = o.a23 * o.a31 - o.a21 * o.a33;
-    this.a22 = o.a11 * o.a33 - o.a13 * o.a31;
-    this.a23 = o.a13 * o.a21 - o.a11 * o.a23;
+    this.a21 = o23 * o31 - o21 * o33;
+    this.a22 = o11 * o33 - o13 * o31;
+    this.a23 = o13 * o21 - o11 * o23;
 
-    this.a31 = o.a21 * o.a32 - o.a22 * o.a31;
-    this.a32 = o.a12 * o.a31 - o.a11 * o.a32;
-    this.a33 = o.a11 * o.a22 - o.a12 * o.a21;
+    this.a31 = o21 * o32 - o22 * o31;
+    this.a32 = o12 * o31 - o11 * o32;
+    this.a33 = o11 * o22 - o12 * o21;
 
     return this;
   }
@@ -278,18 +286,35 @@ class Mat3 {
    * @param m The matrix to multiply by, on the right.
    */
   multiply(m: Mat3): Mat3 {
-    const o = this.clone();
-    this.a11 = m.a11 * o.a11 + m.a12 * o.a21 + m.a13 * o.a31;
-    this.a12 = m.a11 * o.a12 + m.a12 * o.a22 + m.a13 * o.a32;
-    this.a13 = m.a11 * o.a13 + m.a12 * o.a23 + m.a13 * o.a33;
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
+    const o31 = this.a31;
+    const o32 = this.a32;
+    const o33 = this.a33;
+    const m11 = m.a11;
+    const m12 = m.a12;
+    const m13 = m.a13;
+    const m21 = m.a21;
+    const m22 = m.a22;
+    const m23 = m.a23;
+    const m31 = m.a31;
+    const m32 = m.a32;
+    const m33 = m.a33;
+    this.a11 = m11 * o11 + m12 * o21 + m13 * o31;
+    this.a12 = m11 * o12 + m12 * o22 + m13 * o32;
+    this.a13 = m11 * o13 + m12 * o23 + m13 * o33;
 
-    this.a21 = m.a21 * o.a11 + m.a22 * o.a21 + m.a23 * o.a31;
-    this.a22 = m.a21 * o.a12 + m.a22 * o.a22 + m.a23 * o.a32;
-    this.a23 = m.a21 * o.a13 + m.a22 * o.a23 + m.a23 * o.a33;
+    this.a21 = m21 * o11 + m22 * o21 + m23 * o31;
+    this.a22 = m21 * o12 + m22 * o22 + m23 * o32;
+    this.a23 = m21 * o13 + m22 * o23 + m23 * o33;
 
-    this.a31 = m.a31 * o.a11 + m.a32 * o.a21 + m.a33 * o.a31;
-    this.a32 = m.a31 * o.a12 + m.a32 * o.a22 + m.a33 * o.a32;
-    this.a33 = m.a31 * o.a13 + m.a32 * o.a23 + m.a33 * o.a33;
+    this.a31 = m31 * o11 + m32 * o21 + m33 * o31;
+    this.a32 = m31 * o12 + m32 * o22 + m33 * o32;
+    this.a33 = m31 * o13 + m32 * o23 + m33 * o33;
     return this;
   }
 
@@ -416,17 +441,22 @@ class Mat3 {
    * @param r The angle, in radians.
    */
   rotate(r: number): Mat3 {
-    const o = this.clone();
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
     const s = Math.sin(r);
     const c = Math.cos(r);
 
-    this.a11 = o.a11 * c + o.a21 * s;
-    this.a12 = o.a12 * c + o.a22 * s;
-    this.a13 = o.a13 * c + o.a23 * s;
+    this.a11 = o11 * c + o21 * s;
+    this.a12 = o12 * c + o22 * s;
+    this.a13 = o13 * c + o23 * s;
 
-    this.a21 = o.a21 * c - o.a11 * s;
-    this.a22 = o.a22 * c - o.a12 * s;
-    this.a23 = o.a23 * c - o.a13 * s;
+    this.a21 = o21 * c - o11 * s;
+    this.a22 = o22 * c - o12 * s;
+    this.a23 = o23 * c - o13 * s;
 
     return this;
   }
@@ -447,28 +477,36 @@ class Mat3 {
    * matrix, for chaining.
    */
   invert(): Mat3 {
-    const o = this.clone();
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
+    const o31 = this.a31;
+    const o32 = this.a32;
+    const o33 = this.a33;
 
-    const {
-      f: { b01, b11, b21 },
-      determinant,
-    } = this.determinantFunction;
+    const b01 = o33 * o22 - o23 * o32;
+    const b11 = -o33 * o21 + o23 * o31;
+    const b21 = o32 * o21 - o22 * o31;
+    const determinant = o11 * b01 + o12 * b11 + o13 * b21;
 
     // If we don't have a determinant this function should fail silently and just return the unmodified array
     if (determinant) {
       const det = 1 / determinant;
 
       this.a11 = b01 * det;
-      this.a12 = (-o.a33 * o.a12 + o.a13 * o.a32) * det;
-      this.a13 = (o.a23 * o.a12 - o.a13 * o.a22) * det;
+      this.a12 = (-o33 * o12 + o13 * o32) * det;
+      this.a13 = (o23 * o12 - o13 * o22) * det;
 
       this.a21 = b11 * det;
-      this.a22 = (o.a33 * o.a11 - o.a13 * o.a31) * det;
-      this.a23 = (-o.a23 * o.a11 + o.a13 * o.a21) * det;
+      this.a22 = (o33 * o11 - o13 * o31) * det;
+      this.a23 = (-o23 * o11 + o13 * o21) * det;
 
       this.a31 = b21 * det;
-      this.a32 = (-o.a32 * o.a11 + o.a12 * o.a31) * det;
-      this.a33 = (o.a22 * o.a11 - o.a12 * o.a21) * det;
+      this.a32 = (-o32 * o11 + o12 * o31) * det;
+      this.a33 = (o22 * o11 - o12 * o21) * det;
     }
 
     return this;

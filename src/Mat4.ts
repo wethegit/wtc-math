@@ -303,27 +303,58 @@ class Mat4 {
    * @returns This matrix, for chaining.
    */
   multiply(m: Mat4): Mat4 {
-    const o = this.clone();
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o14 = this.a14;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
+    const o24 = this.a24;
+    const o31 = this.a31;
+    const o32 = this.a32;
+    const o33 = this.a33;
+    const o34 = this.a34;
+    const o41 = this.a41;
+    const o42 = this.a42;
+    const o43 = this.a43;
+    const o44 = this.a44;
+    const m11 = m.a11;
+    const m12 = m.a12;
+    const m13 = m.a13;
+    const m14 = m.a14;
+    const m21 = m.a21;
+    const m22 = m.a22;
+    const m23 = m.a23;
+    const m24 = m.a24;
+    const m31 = m.a31;
+    const m32 = m.a32;
+    const m33 = m.a33;
+    const m34 = m.a34;
+    const m41 = m.a41;
+    const m42 = m.a42;
+    const m43 = m.a43;
+    const m44 = m.a44;
 
-    this.a11 = m.a11 * o.a11 + m.a12 * o.a21 + m.a13 * o.a31 + m.a14 * o.a41;
-    this.a12 = m.a11 * o.a12 + m.a12 * o.a22 + m.a13 * o.a32 + m.a14 * o.a42;
-    this.a13 = m.a11 * o.a13 + m.a12 * o.a23 + m.a13 * o.a33 + m.a14 * o.a43;
-    this.a14 = m.a11 * o.a14 + m.a12 * o.a24 + m.a13 * o.a34 + m.a14 * o.a44;
+    this.a11 = m11 * o11 + m12 * o21 + m13 * o31 + m14 * o41;
+    this.a12 = m11 * o12 + m12 * o22 + m13 * o32 + m14 * o42;
+    this.a13 = m11 * o13 + m12 * o23 + m13 * o33 + m14 * o43;
+    this.a14 = m11 * o14 + m12 * o24 + m13 * o34 + m14 * o44;
 
-    this.a21 = m.a21 * o.a11 + m.a22 * o.a21 + m.a23 * o.a31 + m.a24 * o.a41;
-    this.a22 = m.a21 * o.a12 + m.a22 * o.a22 + m.a23 * o.a32 + m.a24 * o.a42;
-    this.a23 = m.a21 * o.a13 + m.a22 * o.a23 + m.a23 * o.a33 + m.a24 * o.a43;
-    this.a24 = m.a21 * o.a14 + m.a22 * o.a24 + m.a23 * o.a34 + m.a24 * o.a44;
+    this.a21 = m21 * o11 + m22 * o21 + m23 * o31 + m24 * o41;
+    this.a22 = m21 * o12 + m22 * o22 + m23 * o32 + m24 * o42;
+    this.a23 = m21 * o13 + m22 * o23 + m23 * o33 + m24 * o43;
+    this.a24 = m21 * o14 + m22 * o24 + m23 * o34 + m24 * o44;
 
-    this.a31 = m.a31 * o.a11 + m.a32 * o.a21 + m.a33 * o.a31 + m.a34 * o.a41;
-    this.a32 = m.a31 * o.a12 + m.a32 * o.a22 + m.a33 * o.a32 + m.a34 * o.a42;
-    this.a33 = m.a31 * o.a13 + m.a32 * o.a23 + m.a33 * o.a33 + m.a34 * o.a43;
-    this.a34 = m.a31 * o.a14 + m.a32 * o.a24 + m.a33 * o.a34 + m.a34 * o.a44;
+    this.a31 = m31 * o11 + m32 * o21 + m33 * o31 + m34 * o41;
+    this.a32 = m31 * o12 + m32 * o22 + m33 * o32 + m34 * o42;
+    this.a33 = m31 * o13 + m32 * o23 + m33 * o33 + m34 * o43;
+    this.a34 = m31 * o14 + m32 * o24 + m33 * o34 + m34 * o44;
 
-    this.a41 = m.a41 * o.a11 + m.a42 * o.a21 + m.a43 * o.a31 + m.a44 * o.a41;
-    this.a42 = m.a41 * o.a12 + m.a42 * o.a22 + m.a43 * o.a32 + m.a44 * o.a42;
-    this.a43 = m.a41 * o.a13 + m.a42 * o.a23 + m.a43 * o.a33 + m.a44 * o.a43;
-    this.a44 = m.a41 * o.a14 + m.a42 * o.a24 + m.a43 * o.a34 + m.a44 * o.a44;
+    this.a41 = m41 * o11 + m42 * o21 + m43 * o31 + m44 * o41;
+    this.a42 = m41 * o12 + m42 * o22 + m43 * o32 + m44 * o42;
+    this.a43 = m41 * o13 + m42 * o23 + m43 * o33 + m44 * o43;
+    this.a44 = m41 * o14 + m42 * o24 + m43 * o34 + m44 * o44;
     return this;
   }
 
@@ -553,48 +584,60 @@ class Mat4 {
    * @returns This matrix, for chaining.
    */
   rotate(r: number, axis: Vec3Like): Mat4 {
-    const aa = Array.isArray(axis) ? axis : [axis.x, axis.y, axis.z];
-    let l = Math.hypot(aa[0], aa[1], aa[2]);
+    let ax: number, ay: number, az: number;
+    if (Array.isArray(axis)) [ax, ay, az] = axis;
+    else ({ x: ax, y: ay, z: az } = axis);
+    let l = Math.hypot(ax, ay, az);
     if (l < EPSILON) return this;
 
     l = 1 / l;
-    const x = aa[0] * l,
-      y = aa[1] * l,
-      z = aa[2] * l,
+    const x = ax * l,
+      y = ay * l,
+      z = az * l,
       s = Math.sin(r),
       c = Math.cos(r),
-      t = 1 - c,
-      o = this.clone(),
-      b = new Mat4();
+      t = 1 - c;
+    const o11 = this.a11;
+    const o12 = this.a12;
+    const o13 = this.a13;
+    const o14 = this.a14;
+    const o21 = this.a21;
+    const o22 = this.a22;
+    const o23 = this.a23;
+    const o24 = this.a24;
+    const o31 = this.a31;
+    const o32 = this.a32;
+    const o33 = this.a33;
+    const o34 = this.a34;
 
-    // Construct the rotation matrix 3x3 matrix, but we can use a mat4 to store (w/e)
-    b.a11 = x * x * t + c;
-    b.a12 = y * x * t + z * s;
-    b.a13 = z * x * t - y * s;
+    // The 3×3 rotation matrix
+    const b11 = x * x * t + c;
+    const b12 = y * x * t + z * s;
+    const b13 = z * x * t - y * s;
 
-    b.a21 = x * y * t - z * s;
-    b.a22 = y * y * t + c;
-    b.a23 = z * y * t + x * s;
+    const b21 = x * y * t - z * s;
+    const b22 = y * y * t + c;
+    const b23 = z * y * t + x * s;
 
-    b.a31 = x * z * t + y * s;
-    b.a32 = y * z * t - x * s;
-    b.a33 = z * z * t + c;
+    const b31 = x * z * t + y * s;
+    const b32 = y * z * t - x * s;
+    const b33 = z * z * t + c;
 
     // Perform rotation-specific matrix multiplication
-    this.a11 = o.a11 * b.a11 + o.a21 * b.a12 + o.a31 * b.a13;
-    this.a12 = o.a12 * b.a11 + o.a22 * b.a12 + o.a32 * b.a13;
-    this.a13 = o.a13 * b.a11 + o.a23 * b.a12 + o.a33 * b.a13;
-    this.a14 = o.a14 * b.a11 + o.a24 * b.a12 + o.a34 * b.a13;
+    this.a11 = o11 * b11 + o21 * b12 + o31 * b13;
+    this.a12 = o12 * b11 + o22 * b12 + o32 * b13;
+    this.a13 = o13 * b11 + o23 * b12 + o33 * b13;
+    this.a14 = o14 * b11 + o24 * b12 + o34 * b13;
 
-    this.a21 = o.a11 * b.a21 + o.a21 * b.a22 + o.a31 * b.a23;
-    this.a22 = o.a12 * b.a21 + o.a22 * b.a22 + o.a32 * b.a23;
-    this.a23 = o.a13 * b.a21 + o.a23 * b.a22 + o.a33 * b.a23;
-    this.a24 = o.a14 * b.a21 + o.a24 * b.a22 + o.a34 * b.a23;
+    this.a21 = o11 * b21 + o21 * b22 + o31 * b23;
+    this.a22 = o12 * b21 + o22 * b22 + o32 * b23;
+    this.a23 = o13 * b21 + o23 * b22 + o33 * b23;
+    this.a24 = o14 * b21 + o24 * b22 + o34 * b23;
 
-    this.a31 = o.a11 * b.a31 + o.a21 * b.a32 + o.a31 * b.a33;
-    this.a32 = o.a12 * b.a31 + o.a22 * b.a32 + o.a32 * b.a33;
-    this.a33 = o.a13 * b.a31 + o.a23 * b.a32 + o.a33 * b.a33;
-    this.a34 = o.a14 * b.a31 + o.a24 * b.a32 + o.a34 * b.a33;
+    this.a31 = o11 * b31 + o21 * b32 + o31 * b33;
+    this.a32 = o12 * b31 + o22 * b32 + o32 * b33;
+    this.a33 = o13 * b31 + o23 * b32 + o33 * b33;
+    this.a34 = o14 * b31 + o24 * b32 + o34 * b33;
 
     return this;
   }
@@ -617,33 +660,58 @@ class Mat4 {
    * @returns This matrix, for chaining.
    */
   invert(): Mat4 {
-    const c = this.clone();
+    const c11 = this.a11;
+    const c12 = this.a12;
+    const c13 = this.a13;
+    const c14 = this.a14;
+    const c21 = this.a21;
+    const c22 = this.a22;
+    const c23 = this.a23;
+    const c24 = this.a24;
+    const c31 = this.a31;
+    const c32 = this.a32;
+    const c33 = this.a33;
+    const c34 = this.a34;
+    const c41 = this.a41;
+    const c42 = this.a42;
+    const c43 = this.a43;
+    const c44 = this.a44;
 
-    const {
-      f: { b00, b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11 },
-      determinant,
-    } = this.determinantFunction;
+    const b00 = c11 * c22 - c12 * c21;
+    const b01 = c11 * c23 - c13 * c21;
+    const b02 = c11 * c24 - c14 * c21;
+    const b03 = c12 * c23 - c13 * c22;
+    const b04 = c12 * c24 - c14 * c22;
+    const b05 = c13 * c24 - c14 * c23;
+    const b06 = c31 * c42 - c32 * c41;
+    const b07 = c31 * c43 - c33 * c41;
+    const b08 = c31 * c44 - c34 * c41;
+    const b09 = c32 * c43 - c33 * c42;
+    const b10 = c32 * c44 - c34 * c42;
+    const b11 = c33 * c44 - c34 * c43;
+    const determinant =
+      b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
 
     // If we don't have a determinant this function should fail silently and just return the unmodified array
     if (determinant) {
       const det = 1.0 / determinant;
 
-      this.a11 = (c.a22 * b11 - c.a23 * b10 + c.a24 * b09) * det;
-      this.a12 = (c.a13 * b10 - c.a12 * b11 - c.a14 * b09) * det;
-      this.a13 = (c.a42 * b05 - c.a43 * b04 + c.a44 * b03) * det;
-      this.a14 = (c.a33 * b04 - c.a32 * b05 - c.a34 * b03) * det;
-      this.a21 = (c.a23 * b08 - c.a21 * b11 - c.a24 * b07) * det;
-      this.a22 = (c.a11 * b11 - c.a13 * b08 + c.a14 * b07) * det;
-      this.a23 = (c.a43 * b02 - c.a41 * b05 - c.a44 * b01) * det;
-      this.a24 = (c.a31 * b05 - c.a33 * b02 + c.a34 * b01) * det;
-      this.a31 = (c.a21 * b10 - c.a22 * b08 + c.a24 * b06) * det;
-      this.a32 = (c.a12 * b08 - c.a11 * b10 - c.a14 * b06) * det;
-      this.a33 = (c.a41 * b04 - c.a42 * b02 + c.a44 * b00) * det;
-      this.a34 = (c.a32 * b02 - c.a31 * b04 - c.a34 * b00) * det;
-      this.a41 = (c.a22 * b07 - c.a21 * b09 - c.a23 * b06) * det;
-      this.a42 = (c.a11 * b09 - c.a12 * b07 + c.a13 * b06) * det;
-      this.a43 = (c.a42 * b01 - c.a41 * b03 - c.a43 * b00) * det;
-      this.a44 = (c.a31 * b03 - c.a32 * b01 + c.a33 * b00) * det;
+      this.a11 = (c22 * b11 - c23 * b10 + c24 * b09) * det;
+      this.a12 = (c13 * b10 - c12 * b11 - c14 * b09) * det;
+      this.a13 = (c42 * b05 - c43 * b04 + c44 * b03) * det;
+      this.a14 = (c33 * b04 - c32 * b05 - c34 * b03) * det;
+      this.a21 = (c23 * b08 - c21 * b11 - c24 * b07) * det;
+      this.a22 = (c11 * b11 - c13 * b08 + c14 * b07) * det;
+      this.a23 = (c43 * b02 - c41 * b05 - c44 * b01) * det;
+      this.a24 = (c31 * b05 - c33 * b02 + c34 * b01) * det;
+      this.a31 = (c21 * b10 - c22 * b08 + c24 * b06) * det;
+      this.a32 = (c12 * b08 - c11 * b10 - c14 * b06) * det;
+      this.a33 = (c41 * b04 - c42 * b02 + c44 * b00) * det;
+      this.a34 = (c32 * b02 - c31 * b04 - c34 * b00) * det;
+      this.a41 = (c22 * b07 - c21 * b09 - c23 * b06) * det;
+      this.a42 = (c11 * b09 - c12 * b07 + c13 * b06) * det;
+      this.a43 = (c42 * b01 - c41 * b03 - c43 * b00) * det;
+      this.a44 = (c31 * b03 - c32 * b01 + c33 * b00) * det;
     }
 
     return this;

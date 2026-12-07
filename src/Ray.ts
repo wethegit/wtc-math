@@ -11,6 +11,15 @@
 import { Vec3 } from "./Vec3.js";
 import type { Vec3Like } from "./types.js";
 import { Plane } from "./Plane.js";
+import { readVec3 } from "./readVec3.js";
+
+// Scratch values for reading arguments without allocating
+const _a = new Vec3();
+const _b = new Vec3();
+const _lo = [0, 0, 0];
+const _hi = [0, 0, 0];
+const _origin = [0, 0, 0];
+const _direction = [0, 0, 0];
 
 /**
  * A half-line starting at `origin` and extending forever along `direction`.
@@ -53,7 +62,10 @@ class Ray {
    * @returns A new {@link Vec3}: `origin + direction * t`.
    */
   at(t: number): Vec3 {
-    return this.origin.addNew(this.direction.multiplyScalarNew(t));
+    t = t || 0;
+    const o = this.origin;
+    const d = this.direction;
+    return new Vec3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
   }
 
   /**
@@ -64,10 +76,17 @@ class Ray {
    * @returns The distance.
    */
   distanceTo(point: Vec3Like): number {
-    const p = Vec3.interpolate(point);
-    const diff = p.subtractNew(this.origin);
-    const t = Math.max(0, diff.dot(this.direction));
-    return diff.subtractNew(this.direction.multiplyScalarNew(t)).length;
+    const p = readVec3(point, _a);
+    const o = this.origin;
+    const d = this.direction;
+    const dx = p.x - o.x || 0;
+    const dy = p.y - o.y || 0;
+    const dz = p.z - o.z || 0;
+    const t = Math.max(0, dx * d.x + dy * d.y + dz * d.z);
+    const ex = dx - d.x * t || 0;
+    const ey = dy - d.y * t || 0;
+    const ez = dz - d.z * t || 0;
+    return Math.sqrt(ex * ex + ey * ey + ez * ez);
   }
 
   /**
@@ -78,8 +97,13 @@ class Ray {
    * @returns A new {@link Vec3} on the ray.
    */
   closestPoint(point: Vec3Like): Vec3 {
-    const p = Vec3.interpolate(point);
-    const t = Math.max(0, p.subtractNew(this.origin).dot(this.direction));
+    const p = readVec3(point, _a);
+    const o = this.origin;
+    const d = this.direction;
+    const t = Math.max(
+      0,
+      (p.x - o.x || 0) * d.x + (p.y - o.y || 0) * d.y + (p.z - o.z || 0) * d.z,
+    );
     return this.at(t);
   }
 
@@ -108,10 +132,14 @@ class Ray {
    * `null` if the ray misses or the sphere is behind it.
    */
   intersectSphere(center: Vec3Like, radius: number): Vec3 | null {
-    const c = Vec3.interpolate(center);
-    const oc = this.origin.subtractNew(c);
-    const b = oc.dot(this.direction);
-    const disc = b * b - (oc.dot(oc) - radius * radius);
+    const c = readVec3(center, _a);
+    const o = this.origin;
+    const d = this.direction;
+    const ocx = o.x - c.x || 0;
+    const ocy = o.y - c.y || 0;
+    const ocz = o.z - c.z || 0;
+    const b = ocx * d.x + ocy * d.y + ocz * d.z;
+    const disc = b * b - (ocx * ocx + ocy * ocy + ocz * ocz - radius * radius);
     if (disc < 0) return null;
     const sqrtDisc = Math.sqrt(disc);
     let t = -b - sqrtDisc;
@@ -131,12 +159,16 @@ class Ray {
    * from inside), or `null` if it misses or the box is behind it.
    */
   intersectBox(min: Vec3Like, max: Vec3Like): Vec3 | null {
-    const lo = Vec3.interpolate(min);
-    const hi = Vec3.interpolate(max);
-    const origin = this.origin.array;
-    const direction = this.direction.array;
-    const los = lo.array;
-    const his = hi.array;
+    const lo = readVec3(min, _a);
+    const hi = readVec3(max, _b);
+    const los = _lo;
+    const his = _hi;
+    const origin = _origin;
+    const direction = _direction;
+    los[0] = lo.x; los[1] = lo.y; los[2] = lo.z;
+    his[0] = hi.x; his[1] = hi.y; his[2] = hi.z;
+    origin[0] = this.origin.x; origin[1] = this.origin.y; origin[2] = this.origin.z;
+    direction[0] = this.direction.x; direction[1] = this.direction.y; direction[2] = this.direction.z;
 
     let tmin = -Infinity;
     let tmax = Infinity;
@@ -151,7 +183,11 @@ class Ray {
       }
       let t0 = (los[i] - o) / d;
       let t1 = (his[i] - o) / d;
-      if (t0 > t1) [t0, t1] = [t1, t0];
+      if (t0 > t1) {
+        const swap = t0;
+        t0 = t1;
+        t1 = swap;
+      }
       tmin = Math.max(tmin, t0);
       tmax = Math.min(tmax, t1);
       if (tmin > tmax) return null;

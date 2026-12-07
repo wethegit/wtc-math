@@ -1,4 +1,4 @@
-import { radianToDegrees, degreesToRadian } from "./common.js";
+import { radianToDegrees, degreesToRadian, mat2Elements, mat3Elements } from "./common.js";
 import type { Vec2Like, Mat2Like, Mat3Like } from "./types.js";
 
 /**
@@ -87,7 +87,10 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   addScalar(scalar: number): Vec2 {
-    return this.add(new Vec2(scalar, scalar));
+    scalar = scalar || 0;
+    this.x += scalar;
+    this.y += scalar;
+    return this;
   }
   /**
    * Like {@link Vec2.addScalar}, but returns a new vector and leaves this one unchanged.
@@ -127,7 +130,10 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   subtractScalar(scalar: number): Vec2 {
-    return this.subtract(new Vec2(scalar, scalar));
+    scalar = scalar || 0;
+    this.x -= scalar;
+    this.y -= scalar;
+    return this;
   }
   /**
    * Like {@link Vec2.subtractScalar}, but returns a new vector and leaves this one unchanged.
@@ -177,8 +183,15 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   divideScalar(scalar: number): Vec2 {
-    var v = new Vec2(scalar, scalar);
-    return this.divide(v);
+    scalar = scalar || 0;
+    if (scalar !== 0) {
+      this.x /= scalar;
+      this.y /= scalar;
+    } else {
+      this.x = 0;
+      this.y = 0;
+    }
+    return this;
   }
   /**
    * Like {@link Vec2.divideScalar}, but returns a new vector and leaves this one unchanged.
@@ -218,8 +231,10 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   multiplyScalar(scalar: number): Vec2 {
-    var v = new Vec2(scalar, scalar);
-    return this.multiply(v);
+    scalar = scalar || 0;
+    this.x *= scalar;
+    this.y *= scalar;
+    return this;
   }
   /**
    * Like {@link Vec2.multiplyScalar}, but returns a new vector and leaves this one unchanged.
@@ -437,7 +452,9 @@ class Vec2 {
    * @returns The distance between the two points
    */
   distance(vector: Vec2): number {
-    return this.subtractNew(vector).length;
+    const dx = this.x - vector.x || 0;
+    const dy = this.y - vector.y || 0;
+    return Math.sqrt(dx * dx + dy * dy);
   }
 
   /**
@@ -629,10 +646,11 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   transformByMat2(m: Mat2Like): Vec2 {
-    const ma = Array.isArray(m) ? m : m.array;
-    const c = this.clone();
-    this.x = ma[0] * c.x + ma[2] * c.y;
-    this.y = ma[1] * c.x + ma[3] * c.y;
+    const ma = mat2Elements(m);
+    const x = this.x;
+    const y = this.y;
+    this.x = ma[0] * x + ma[2] * y;
+    this.y = ma[1] * x + ma[3] * y;
     return this;
   }
 
@@ -656,10 +674,11 @@ class Vec2 {
    * @returns This vector, for chaining
    */
   transformByMat3(m: Mat3Like): Vec2 {
-    const ma = Array.isArray(m) ? m : m.array;
-    const c = this.clone();
-    this.x = ma[0] * c.x + ma[3] * c.y + ma[6];
-    this.y = ma[1] * c.x + ma[4] * c.y + ma[7];
+    const ma = mat3Elements(m);
+    const x = this.x;
+    const y = this.y;
+    this.x = ma[0] * x + ma[3] * y + ma[6];
+    this.y = ma[1] * x + ma[4] * y + ma[7];
     return this;
   }
 
@@ -949,13 +968,13 @@ class Vec2 {
    * @returns The angle between them, in radians
    */
   static getAngle(a: Vec2, b: Vec2): number {
-    a = a.clone();
-    b = b.clone();
+    let len1 = a.lengthSquared;
+    if (len1 > 0) len1 = 1 / Math.sqrt(len1);
 
-    a.normalise();
-    b.normalise();
+    let len2 = b.lengthSquared;
+    if (len2 > 0) len2 = 1 / Math.sqrt(len2);
 
-    const cosine = a.dot(b);
+    const cosine = (a.x * b.x + a.y * b.y) * len1 * len2;
 
     if (cosine > 1.0) {
       return 0;

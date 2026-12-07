@@ -9,6 +9,6 @@
     "declaration": true,
     "declarationDir": "./dist"
   },
-  "include": ["src", "test", "vite.config.ts"],
+  "include": ["src", "test", "bench", "vite.config.ts"],
   "exclude": ["dist", "node_modules", "docs"]
 }
