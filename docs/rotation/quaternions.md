@@ -30,6 +30,13 @@ const other = Quat.fromEuler([0.1, 0.2, 0.3], 'XYZ')
 
 The orders are `'XYZ'`, `'YXZ'`, `'ZXY'`, `'ZYX'`, `'YZX'` and `'XZY'`.
 
+Both make a new `Quat`. To update one you already have, for example from a camera's angles every frame, use `resetToAxisAngle(axis, radians)` and `resetToEuler(angles, order)`:
+
+```js
+const orientation = new Quat()
+orientation.resetToEuler([pitch, yaw, 0])
+```
+
 To read a rotation out of a matrix, use `Mat4`'s [`rotation`](/matrices/3d-transforms#taking-a-matrix-apart) getter.
 
 ## Turning things
@@ -82,6 +89,12 @@ const difference = to.multiplyNew(from.invertNew())
 
 ```js
 const halfway = Quat.slerp(from, to, 0.5)
+```
+
+`q.slerp(to, t)` does the same in place, moving `q` towards `to`; `slerpNew` leaves `q` alone. Turning a little further towards a target every frame gives a smooth follow:
+
+```js
+orientation.slerp(target, 0.1)
 ```
 
 Don't interpolate rotations with `Quat.lerp`; it doesn't keep a steady speed or a unit length.

@@ -1,5 +1,4 @@
 import { Mat3 } from "./Mat3.js";
-import { Vec3 } from "./Vec3.js";
 import { Vec4, V4Q } from "./Vec4.js";
 import type { Vec3Like, Vec4Like } from "./types.js";
 
@@ -66,6 +65,152 @@ class Quat extends Vec4 implements V4Q {
     this.w = q.w;
 
     return this;
+  }
+
+  /**
+   * Set this quaternion to a rotation by an angle around an axis, in place:
+   * the in-place form of {@link Quat.fromAxisAngle}. The result is
+   * `(axis * sin(rad / 2), cos(rad / 2))` in x, y, z, w order. The axis is not
+   * normalised for you: pass a unit vector to get a unit quaternion.
+   *
+   * @param axis The axis to rotate around, as a Vec3, an `{x, y, z}` object or
+   * an `[x, y, z]` array. Should be normalised.
+   * @param rad The angle in radians.
+   * @returns This quaternion, for chaining.
+   */
+  resetToAxisAngle(axis: Vec3Like, rad: number): Quat {
+    let ax: number, ay: number, az: number;
+    if (Array.isArray(axis)) [ax, ay, az] = axis;
+    else ({ x: ax, y: ay, z: az } = axis);
+    rad *= 0.5;
+    const s = Math.sin(rad);
+    this.x = s * ax;
+    this.y = s * ay;
+    this.z = s * az;
+    this.w = Math.cos(rad);
+    return this;
+  }
+
+  /**
+   * Set this quaternion from Euler angles in radians, in place: the in-place
+   * form of {@link Quat.fromEuler}, which describes the orders. An order it
+   * doesn't support sets the identity quaternion.
+   *
+   * @example
+   * ```ts
+   * // A camera's orientation from its yaw and pitch, every frame
+   * camera.rotation.resetToEuler([pitch, yaw, 0]);
+   * ```
+   *
+   * @param euler The angles around the X, Y and Z axes, in radians, as a
+   * Vec3, an `{x, y, z}` object or an `[x, y, z]` array.
+   * @param order The rotation order.
+   * @returns This quaternion, for chaining.
+   */
+  resetToEuler(euler: Vec3Like, order: string = "YXZ"): Quat {
+    let ex: number, ey: number, ez: number;
+    if (Array.isArray(euler)) [ex, ey, ez] = euler;
+    else ({ x: ex, y: ey, z: ez } = euler);
+
+    const sx = Math.sin(ex * 0.5);
+    const cx = Math.cos(ex * 0.5);
+    const sy = Math.sin(ey * 0.5);
+    const cy = Math.cos(ey * 0.5);
+    const sz = Math.sin(ez * 0.5);
+    const cz = Math.cos(ez * 0.5);
+
+    if (order === "XYZ") {
+      this.x = sx * cy * cz + cx * sy * sz;
+      this.y = cx * sy * cz - sx * cy * sz;
+      this.z = cx * cy * sz + sx * sy * cz;
+      this.w = cx * cy * cz - sx * sy * sz;
+    } else if (order === "YXZ") {
+      this.x = sx * cy * cz + cx * sy * sz;
+      this.y = cx * sy * cz - sx * cy * sz;
+      this.z = cx * cy * sz - sx * sy * cz;
+      this.w = cx * cy * cz + sx * sy * sz;
+    } else if (order === "ZXY") {
+      this.x = sx * cy * cz - cx * sy * sz;
+      this.y = cx * sy * cz + sx * cy * sz;
+      this.z = cx * cy * sz + sx * sy * cz;
+      this.w = cx * cy * cz - sx * sy * sz;
+    } else if (order === "ZYX") {
+      this.x = sx * cy * cz - cx * sy * sz;
+      this.y = cx * sy * cz + sx * cy * sz;
+      this.z = cx * cy * sz - sx * sy * cz;
+      this.w = cx * cy * cz + sx * sy * sz;
+    } else if (order === "YZX") {
+      this.x = sx * cy * cz + cx * sy * sz;
+      this.y = cx * sy * cz + sx * cy * sz;
+      this.z = cx * cy * sz - sx * sy * cz;
+      this.w = cx * cy * cz - sx * sy * sz;
+    } else if (order === "XZY") {
+      this.x = sx * cy * cz - cx * sy * sz;
+      this.y = cx * sy * cz - sx * cy * sz;
+      this.z = cx * cy * sz + sx * sy * cz;
+      this.w = cx * cy * cz + sx * sy * sz;
+    } else {
+      this.reset();
+    }
+
+    return this;
+  }
+
+  /**
+   * Spherical linear interpolation from this quaternion towards another, in
+   * place: the in-place form of {@link Quat.slerp | Quat.slerp},
+   * which describes how it handles the shortest path and nearly equal
+   * rotations. `t` is not clamped, and the result is not normalised.
+   *
+   * @example
+   * ```ts
+   * // Turn a little further towards a target orientation each frame
+   * orientation.slerp(target, 0.1);
+   * ```
+   *
+   * @param q The rotation to turn towards, reached (or its negation) when `t` is 1.
+   * @param t The interpolation amount, usually from 0 to 1.
+   * @returns This quaternion, for chaining.
+   */
+  slerp(q: V4Q, t: number): Quat {
+    const x1 = this.x, y1 = this.y, z1 = this.z, w1 = this.w;
+    let x2 = q.x, y2 = q.y, z2 = q.z, w2 = q.w;
+    let dot = x1 * x2 + y1 * y2 + z1 * z2 + w1 * w2;
+
+    // Ensure shortest path by flipping q if dot is negative
+    if (dot < 0) {
+      dot = -dot;
+      x2 = -x2; y2 = -y2; z2 = -z2; w2 = -w2;
+    }
+
+    let scale0: number, scale1: number;
+    if (1 - dot > 1e-6) {
+      const theta = Math.acos(dot);
+      const sinTheta = Math.sin(theta);
+      scale0 = Math.sin((1 - t) * theta) / sinTheta;
+      scale1 = Math.sin(t * theta) / sinTheta;
+    } else {
+      // Quaternions are very close — linear interpolation is safe
+      scale0 = 1 - t;
+      scale1 = t;
+    }
+
+    this.x = scale0 * x1 + scale1 * x2;
+    this.y = scale0 * y1 + scale1 * y2;
+    this.z = scale0 * z1 + scale1 * z2;
+    this.w = scale0 * w1 + scale1 * w2;
+    return this;
+  }
+
+  /**
+   * Like {@link Quat#slerp | slerp}, but returns a new quaternion and leaves this one unchanged.
+   *
+   * @param q The rotation to turn towards.
+   * @param t The interpolation amount, usually from 0 to 1.
+   * @returns A new Quat.
+   */
+  slerpNew(q: V4Q, t: number): Quat {
+    return new Quat(this.x, this.y, this.z, this.w).slerp(q, t);
   }
 
   /**
@@ -320,33 +465,7 @@ class Quat extends Vec4 implements V4Q {
    * @returns A new Quat.
    */
   static slerp(q1: Quat, q2: Quat, t: number): Quat {
-    let dot = q1.dot(q2);
-
-    // Ensure shortest path by flipping q2 if dot is negative
-    let x2 = q2.x, y2 = q2.y, z2 = q2.z, w2 = q2.w;
-    if (dot < 0) {
-      dot = -dot;
-      x2 = -x2; y2 = -y2; z2 = -z2; w2 = -w2;
-    }
-
-    let scale0: number, scale1: number;
-    if (1 - dot > 1e-6) {
-      const theta = Math.acos(dot);
-      const sinTheta = Math.sin(theta);
-      scale0 = Math.sin((1 - t) * theta) / sinTheta;
-      scale1 = Math.sin(t * theta) / sinTheta;
-    } else {
-      // Quaternions are very close — linear interpolation is safe
-      scale0 = 1 - t;
-      scale1 = t;
-    }
-
-    return new Quat(
-      scale0 * q1.x + scale1 * x2,
-      scale0 * q1.y + scale1 * y2,
-      scale0 * q1.z + scale1 * z2,
-      scale0 * q1.w + scale1 * w2
-    );
+    return new Quat(q1.x, q1.y, q1.z, q1.w).slerp(q2, t);
   }
 
   /**
@@ -406,11 +525,8 @@ class Quat extends Vec4 implements V4Q {
    * @param rad The angle in radians.
    * @returns A new Quat.
    */
-  static fromAxisAngle(axis: Vec3, rad: number): Quat {
-    axis = Vec3.interpolate(axis);
-    rad *= 0.5;
-    const s = Math.sin(rad);
-    return new Quat(s * axis.x, s * axis.y, s * axis.z, Math.cos(rad));
+  static fromAxisAngle(axis: Vec3Like, rad: number): Quat {
+    return new Quat().resetToAxisAngle(axis, rad);
   }
 
   /**
@@ -429,49 +545,7 @@ class Quat extends Vec4 implements V4Q {
    * @returns A new Quat.
    */
   static fromEuler(euler: Vec3Like, order: string = "YXZ"): Quat {
-    const ea = Array.isArray(euler) ? euler : [euler.x, euler.y, euler.z];
-    const out = new Quat();
-
-    const sx = Math.sin(ea[0] * 0.5);
-    const cx = Math.cos(ea[0] * 0.5);
-    const sy = Math.sin(ea[1] * 0.5);
-    const cy = Math.cos(ea[1] * 0.5);
-    const sz = Math.sin(ea[2] * 0.5);
-    const cz = Math.cos(ea[2] * 0.5);
-
-    if (order === "XYZ") {
-      out.x = sx * cy * cz + cx * sy * sz;
-      out.y = cx * sy * cz - sx * cy * sz;
-      out.z = cx * cy * sz + sx * sy * cz;
-      out.w = cx * cy * cz - sx * sy * sz;
-    } else if (order === "YXZ") {
-      out.x = sx * cy * cz + cx * sy * sz;
-      out.y = cx * sy * cz - sx * cy * sz;
-      out.z = cx * cy * sz - sx * sy * cz;
-      out.w = cx * cy * cz + sx * sy * sz;
-    } else if (order === "ZXY") {
-      out.x = sx * cy * cz - cx * sy * sz;
-      out.y = cx * sy * cz + sx * cy * sz;
-      out.z = cx * cy * sz + sx * sy * cz;
-      out.w = cx * cy * cz - sx * sy * sz;
-    } else if (order === "ZYX") {
-      out.x = sx * cy * cz - cx * sy * sz;
-      out.y = cx * sy * cz + sx * cy * sz;
-      out.z = cx * cy * sz - sx * sy * cz;
-      out.w = cx * cy * cz + sx * sy * sz;
-    } else if (order === "YZX") {
-      out.x = sx * cy * cz + cx * sy * sz;
-      out.y = cx * sy * cz + sx * cy * sz;
-      out.z = cx * cy * sz - sx * sy * cz;
-      out.w = cx * cy * cz - sx * sy * sz;
-    } else if (order === "XZY") {
-      out.x = sx * cy * cz - cx * sy * sz;
-      out.y = cx * sy * cz - sx * cy * sz;
-      out.z = cx * cy * sz + sx * sy * cz;
-      out.w = cx * cy * cz + sx * sy * sz;
-    }
-
-    return out;
+    return new Quat().resetToEuler(euler, order);
   }
 }
 

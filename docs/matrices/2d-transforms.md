@@ -67,7 +67,7 @@ const local = pointer.transformByMat3New(model.invertNew())
 const inside = Math.abs(local.x) <= 1 && Math.abs(local.y) <= 1
 ```
 
-`determinant` tells you whether a matrix can be inverted (anything but 0) and whether it mirrors (negative). `transpose`, `adjoint`, `add`, `subtract` and `multiplyScalar` are there too, each with a `New` form.
+`determinant` tells you whether a matrix can be inverted (anything but 0) and whether it mirrors (negative). A matrix that can't be inverted is left as it is, so check first if you need to know: `if (model.determinant) inverse.resetToMat3(model).invert()` also inverts into a matrix you keep, without changing `model`. `transpose`, `adjoint`, `add`, `subtract` and `multiplyScalar` are there too, each with a `New` form.
 
 ## Pixels to clip space
 

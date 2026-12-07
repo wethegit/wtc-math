@@ -17,7 +17,17 @@ gl.uniform3fv(lightLocation, new Vec3(1, 2, 3).normalise().array)
 gl.uniform4fv(colourLocation, Color.fromHex('#ff8800').array)
 ```
 
-`.array` returns a new array each time, so read it once per frame rather than once per draw if you're drawing many objects with the same value.
+`.array` returns a new array each time. In a render loop, write into a typed array you keep instead, with `toArray(out, offset)`:
+
+```js
+const matrixBuffer = new Float32Array(16)
+
+function frame() {
+  gl.uniformMatrix4fv(projectionLocation, false, projection.toArray(matrixBuffer))
+}
+```
+
+[In a render loop](/guides/render-loops) covers the other in-place methods for per-frame code.
 
 ## In wtc-gl
 

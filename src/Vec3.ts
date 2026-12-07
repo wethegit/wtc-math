@@ -42,14 +42,17 @@ class Vec3 {
   }
 
   /**
-   * Copy the components of another vector into this one, in place. Does
-   * nothing if `v` is not a `Vec3`.
+   * Copy the components of another vector into this one, in place. Accepts a
+   * Vec3, any `{x, y, z}` object or an `[x, y, z]` array; for an array,
+   * missing or `NaN` values become 0, as in {@link Vec3.reset}. Anything that
+   * isn't an object or array is ignored.
    *
    * @param v The vector to copy from.
    * @returns This vector, for chaining.
    */
-  resetToVector(v: Vec3): Vec3 {
-    if (v instanceof Vec3) {
+  resetToVector(v: Vec3Like): Vec3 {
+    if (Array.isArray(v)) return this.reset(v[0], v[1], v[2]);
+    if (v !== null && typeof v === "object") {
       this.x = v.x;
       this.y = v.y;
       this.z = v.z;
@@ -716,6 +719,61 @@ class Vec3 {
    */
   fractNew(): Vec3 {
     return this.clone().fract();
+  }
+
+  /**
+   * Move this vector `t` of the way towards another, in place: the in-place
+   * form of {@link Vec3.lerp | Vec3.lerp}. `t` is not clamped, so values
+   * outside 0 to 1 extrapolate.
+   *
+   * @example
+   * ```ts
+   * // Ease towards a target each frame without making a new vector
+   * position.lerp(target, 0.1);
+   * ```
+   *
+   * @param vector The vector to move towards, reached when `t` is 1.
+   * @param t The interpolation amount.
+   * @returns This vector, for chaining.
+   */
+  lerp(vector: Vec3, t: number): Vec3 {
+    this.x += t * (vector.x - this.x);
+    this.y += t * (vector.y - this.y);
+    this.z += t * (vector.z - this.z);
+    return this;
+  }
+
+  /**
+   * Like {@link Vec3#lerp | lerp}, but returns a new vector and leaves this one unchanged.
+   *
+   * @param vector The vector to move towards, reached when `t` is 1.
+   * @param t The interpolation amount.
+   * @returns A new vector.
+   */
+  lerpNew(vector: Vec3, t: number): Vec3 {
+    return this.clone().lerp(vector, t);
+  }
+
+  /**
+   * Write the x, y and z components into an existing array, starting at
+   * `offset`. Unlike {@link Vec3.array}, this doesn't make a new array, so
+   * use it to fill a typed array for a uniform or vertex buffer every frame.
+   *
+   * @example
+   * ```ts
+   * const positions = new Float32Array(points.length * 3);
+   * points.forEach((p, i) => p.toArray(positions, i * 3));
+   * ```
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write the first component to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.x;
+    out[offset + 1] = this.y;
+    out[offset + 2] = this.z;
+    return out;
   }
 
   // Getters and setters

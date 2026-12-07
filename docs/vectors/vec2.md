@@ -95,6 +95,8 @@ const halfway = Vec2.lerp(start, end, 0.5)
 position = Vec2.lerp(position, target, 0.1)
 ```
 
+`v.lerp(target, t)` does the same in place, so the frame-by-frame ease above doesn't need a new vector each time: `position.lerp(target, 0.1)`. `lerpNew` leaves `v` alone.
+
 ## Matrices
 
 `transformByMat2(m)` multiplies the vector by a 2×2 matrix, and `transformByMat3(m)` by a 3×3 matrix, treating the vector as a point so the matrix's translation applies. See [2D transforms](/matrices/2d-transforms).

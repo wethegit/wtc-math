@@ -64,7 +64,10 @@ const guide: DefaultTheme.SidebarItem[] = [
   },
   {
     text: 'Guides',
-    items: [{ text: 'With WebGL and wtc-gl', link: '/guides/webgl' }]
+    items: [
+      { text: 'With WebGL and wtc-gl', link: '/guides/webgl' },
+      { text: 'In a render loop', link: '/guides/render-loops' }
+    ]
   }
 ]
 

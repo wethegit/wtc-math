@@ -277,6 +277,13 @@ class Mat2 {
    * Invert this matrix, in place. If the matrix is singular (its determinant
    * is 0) it is left unchanged; this method never returns null. Returns this
    * matrix, for chaining.
+   *
+   * To tell whether it worked, or to invert into another matrix without
+   * changing this one or making a new one, check the determinant first:
+   *
+   * ```ts
+   * if (m.determinant) inverse.resetToMat2(m).invert();
+   * ```
    */
   invert(): Mat2 {
     const c11 = this.a11;
@@ -335,6 +342,24 @@ class Mat2 {
       ${this.a11}, ${this.a12},
       ${this.a21}, ${this.a22}
     `;
+  }
+
+  /**
+   * Write the 4 elements into an existing array in column-major order,
+   * starting at `offset`. Unlike {@link Mat2.array}, this doesn't make a new
+   * array, so use it to fill a `Float32Array` for `uniformMatrix2fv` every
+   * frame.
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write the first element to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.a11;
+    out[offset + 1] = this.a12;
+    out[offset + 2] = this.a21;
+    out[offset + 3] = this.a22;
+    return out;
   }
 
   // Getters and setters

@@ -312,6 +312,23 @@ class Color {
   }
 
   /**
+   * Writes the channels into an existing array as r, g, b, a, starting at
+   * `offset`. Unlike {@link Color.array}, this doesn't make a new array, so
+   * use it to fill a `Float32Array` for a uniform every frame.
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write red to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.r;
+    out[offset + 1] = this.g;
+    out[offset + 2] = this.b;
+    out[offset + 3] = this.a;
+    return out;
+  }
+
+  /**
    * The channels as an array.
    *
    * @returns A new `[r, g, b, a]` array.

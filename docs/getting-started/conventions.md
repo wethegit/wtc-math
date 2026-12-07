@@ -43,6 +43,8 @@ const projection = Mat4.perspective(Math.PI / 3, 16 / 9, 0.1, 100)
 const spin = Quat.fromAxisAngle(new Vec3(0, 1, 0), Math.PI)
 ```
 
+The ones you'd call every frame also have an in-place form, named `resetTo…`, that sets an object you already have: `spin.resetToAxisAngle(axis, angle)`, `model.resetToRotationTranslationScale(q, v, s)`. [In a render loop](/guides/render-loops) lists them.
+
 ## Angles
 
 Angles are in radians unless a name says otherwise. Methods that take degrees say so: `rotateDeg`, `rotateToDeg`, `angleInDegrees`. Convert with `degToRad` and `radToDeg`:
@@ -85,7 +87,7 @@ import { Mat4 } from 'wtc-math'
 const view = Mat4.lookAt([0, 2, 5], [0, 0, 0], [0, 1, 0])
 ```
 
-Arithmetic such as `add` and `multiply` takes an instance of the same class. To turn a loose value into one, use the static `interpolate`:
+Arithmetic such as `add` and `multiply` takes an instance of the same class. To set a vector you already have from a loose value, use `resetToVector`, which takes an instance, an object or an array. To make a new one, use the static `interpolate`:
 
 ```js
 import { Vec2, Vec3 } from 'wtc-math'
@@ -109,6 +111,8 @@ const [x, y, z] = v
 Math.max(...v) // 3
 ctx.lineTo(...new Vec2(10, 20))
 ```
+
+`.array` makes a new array each time. `toArray(out, offset)` writes the same values into an array you already have, such as a `Float32Array`, and returns it.
 
 ## Names
 

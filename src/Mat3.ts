@@ -12,23 +12,6 @@ type Mat3DeterminantFunction = {
   };
   determinant: number;
 };
-type Mat4DeterminantFunction = {
-  f: {
-    b00: number;
-    b01: number;
-    b02: number;
-    b03: number;
-    b04: number;
-    b05: number;
-    b06: number;
-    b07: number;
-    b08: number;
-    b09: number;
-    b10: number;
-    b11: number;
-  };
-  determinant: number;
-};
 interface Mat4 {
   a11: number;
   a12: number;
@@ -50,7 +33,7 @@ interface Mat4 {
   a43: number;
   a44: number;
 
-  determinantFunction: Mat4DeterminantFunction;
+  determinant: number;
 }
 
 const identToIndex = function (v: string): number {
@@ -117,6 +100,57 @@ class Mat3 {
     this.a31 = orDefault(a31, "a31");
     this.a32 = orDefault(a32, "a32");
     this.a33 = orDefault(a33, "a33");
+    return this;
+  }
+
+  /**
+   * Set this matrix to the normal matrix of a 4×4 matrix, in place: the
+   * inverse transpose of its upper-left 3×3. This is the in-place form of
+   * {@link Mat3.fromMat4}. If `m` can't be inverted (its determinant is 0),
+   * this matrix is left unchanged; check `m.determinant` first if you need
+   * to know.
+   *
+   * @example
+   * ```ts
+   * // Update a normal matrix each frame without making a new one
+   * normalMatrix.resetToNormalMatrix(modelView);
+   * ```
+   *
+   * @param m The 4×4 matrix, such as a `Mat4`.
+   * @returns This matrix, for chaining.
+   */
+  resetToNormalMatrix(m: Mat4): Mat3 {
+    const a11 = m.a11, a12 = m.a12, a13 = m.a13, a14 = m.a14;
+    const a21 = m.a21, a22 = m.a22, a23 = m.a23, a24 = m.a24;
+    const a31 = m.a31, a32 = m.a32, a33 = m.a33, a34 = m.a34;
+    const a41 = m.a41, a42 = m.a42, a43 = m.a43, a44 = m.a44;
+
+    const b00 = a11 * a22 - a12 * a21;
+    const b01 = a11 * a23 - a13 * a21;
+    const b02 = a11 * a24 - a14 * a21;
+    const b03 = a12 * a23 - a13 * a22;
+    const b04 = a12 * a24 - a14 * a22;
+    const b05 = a13 * a24 - a14 * a23;
+    const b06 = a31 * a42 - a32 * a41;
+    const b07 = a31 * a43 - a33 * a41;
+    const b08 = a31 * a44 - a34 * a41;
+    const b09 = a32 * a43 - a33 * a42;
+    const b10 = a32 * a44 - a34 * a42;
+    const b11 = a33 * a44 - a34 * a43;
+    const determinant =
+      b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (!determinant) return this;
+    const det = 1.0 / determinant;
+
+    this.a11 = (a22 * b11 - a23 * b10 + a24 * b09) * det;
+    this.a12 = (a23 * b08 - a21 * b11 - a24 * b07) * det;
+    this.a13 = (a21 * b10 - a22 * b08 + a24 * b06) * det;
+    this.a21 = (a13 * b10 - a12 * b11 - a14 * b09) * det;
+    this.a22 = (a11 * b11 - a13 * b08 + a14 * b07) * det;
+    this.a23 = (a12 * b08 - a11 * b10 - a14 * b06) * det;
+    this.a31 = (a42 * b05 - a43 * b04 + a44 * b03) * det;
+    this.a32 = (a43 * b02 - a41 * b05 - a44 * b01) * det;
+    this.a33 = (a41 * b04 - a42 * b02 + a44 * b00) * det;
     return this;
   }
 
@@ -475,6 +509,13 @@ class Mat3 {
    * Invert this matrix, in place. If the matrix is singular (its determinant
    * is 0) it is left unchanged; this method never returns null. Returns this
    * matrix, for chaining.
+   *
+   * To tell whether it worked, or to invert into another matrix without
+   * changing this one or making a new one, check the determinant first:
+   *
+   * ```ts
+   * if (m.determinant) inverse.resetToMat3(m).invert();
+   * ```
    */
   invert(): Mat3 {
     const o11 = this.a11;
@@ -527,6 +568,29 @@ class Mat3 {
       ${this.a21}, ${this.a22}, ${this.a23},
       ${this.a31}, ${this.a32}, ${this.a33}
     `;
+  }
+
+  /**
+   * Write the 9 elements into an existing array in column-major order,
+   * starting at `offset`. Unlike {@link Mat3.array}, this doesn't make a new
+   * array, so use it to fill a `Float32Array` for `uniformMatrix3fv` every
+   * frame.
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write the first element to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.a11;
+    out[offset + 1] = this.a12;
+    out[offset + 2] = this.a13;
+    out[offset + 3] = this.a21;
+    out[offset + 4] = this.a22;
+    out[offset + 5] = this.a23;
+    out[offset + 6] = this.a31;
+    out[offset + 7] = this.a32;
+    out[offset + 8] = this.a33;
+    return out;
   }
 
   // Getters and setters
@@ -796,7 +860,10 @@ class Mat3 {
 
   /** The determinant of the matrix. */
   get determinant(): number {
-    return this.determinantFunction.determinant;
+    const b01 = this.a33 * this.a22 - this.a23 * this.a32;
+    const b11 = -this.a33 * this.a21 + this.a23 * this.a31;
+    const b21 = this.a32 * this.a21 - this.a22 * this.a31;
+    return this.a11 * b01 + this.a12 * b11 + this.a13 * b21;
   }
 
   /**
@@ -868,27 +935,8 @@ class Mat3 {
    * @returns A new matrix, or null if `a` can't be inverted.
    */
   static fromMat4(a: Mat4): Mat3 | null {
-    const {
-      f: { b00, b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11 },
-      determinant,
-    } = a.determinantFunction;
-
-    if (!determinant) {
-      return null;
-    }
-    const det = 1.0 / determinant;
-
-    return new Mat3(
-      (a.a22 * b11 - a.a23 * b10 + a.a24 * b09) * det,
-      (a.a23 * b08 - a.a21 * b11 - a.a24 * b07) * det,
-      (a.a21 * b10 - a.a22 * b08 + a.a24 * b06) * det,
-      (a.a13 * b10 - a.a12 * b11 - a.a14 * b09) * det,
-      (a.a11 * b11 - a.a13 * b08 + a.a14 * b07) * det,
-      (a.a12 * b08 - a.a11 * b10 - a.a14 * b06) * det,
-      (a.a42 * b05 - a.a43 * b04 + a.a44 * b03) * det,
-      (a.a43 * b02 - a.a41 * b05 - a.a44 * b01) * det,
-      (a.a41 * b04 - a.a42 * b02 + a.a44 * b00) * det
-    );
+    if (!a.determinant) return null;
+    return new Mat3().resetToNormalMatrix(a);
   }
 
   /**

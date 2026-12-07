@@ -148,6 +148,66 @@ class Mat4 {
   }
 
   /**
+   * Set this matrix from a rotation, translation and scale, in place: the
+   * in-place form of {@link Mat4.fromRotationTranslationScale}. The result is
+   * `T × R × S`: points are scaled, then rotated, then translated.
+   *
+   * @example
+   * ```ts
+   * // Rebuild an object's matrix each frame without making a new one
+   * model.resetToRotationTranslationScale(rotation, position, scale);
+   * ```
+   *
+   * @param q The rotation, as a normalised quaternion ordered x, y, z, w.
+   * @param v The translation.
+   * @param s The x, y and z scale factors.
+   * @returns This matrix, for chaining.
+   */
+  resetToRotationTranslationScale(q: QuatLike, v: Vec3Like, s: Vec3Like): Mat4 {
+    let qx: number, qy: number, qz: number, qw: number;
+    if (Array.isArray(q)) [qx, qy, qz, qw] = q;
+    else ({ x: qx, y: qy, z: qz, w: qw } = q);
+    let vx: number, vy: number, vz: number;
+    if (Array.isArray(v)) [vx, vy, vz] = v;
+    else ({ x: vx, y: vy, z: vz } = v);
+    let sx: number, sy: number, sz: number;
+    if (Array.isArray(s)) [sx, sy, sz] = s;
+    else ({ x: sx, y: sy, z: sz } = s);
+
+    const x2 = qx + qx,
+      y2 = qy + qy,
+      z2 = qz + qz;
+
+    const xx = qx * x2,
+      xy = qx * y2,
+      xz = qx * z2,
+      yy = qy * y2,
+      yz = qy * z2,
+      zz = qz * z2,
+      wx = qw * x2,
+      wy = qw * y2,
+      wz = qw * z2;
+
+    this.a11 = (1 - (yy + zz)) * sx;
+    this.a12 = (xy + wz) * sx;
+    this.a13 = (xz - wy) * sx;
+    this.a14 = 0;
+    this.a21 = (xy - wz) * sy;
+    this.a22 = (1 - (xx + zz)) * sy;
+    this.a23 = (yz + wx) * sy;
+    this.a24 = 0;
+    this.a31 = (xz + wy) * sz;
+    this.a32 = (yz - wx) * sz;
+    this.a33 = (1 - (xx + yy)) * sz;
+    this.a34 = 0;
+    this.a41 = vx;
+    this.a42 = vy;
+    this.a43 = vz;
+    this.a44 = 1;
+    return this;
+  }
+
+  /**
    * Create a copy of this matrix.
    *
    * @returns A new matrix with the same elements.
@@ -657,6 +717,13 @@ class Mat4 {
    * Invert the matrix in place. If the matrix is singular (its determinant is
    * 0) it cannot be inverted, and is left unchanged; this never returns `null`.
    *
+   * To tell whether it worked, or to invert into another matrix without
+   * changing this one or making a new one, check the determinant first:
+   *
+   * ```ts
+   * if (m.determinant) inverse.resetToMat4(m).invert();
+   * ```
+   *
    * @returns This matrix, for chaining.
    */
   invert(): Mat4 {
@@ -740,6 +807,133 @@ class Mat4 {
       ${this.a31}, ${this.a32}, ${this.a33}, ${this.a34},
       ${this.a41}, ${this.a42}, ${this.a43}, ${this.a44}
     `;
+  }
+
+  /**
+   * Write the translation (`a41`, `a42`, `a43`) into an existing vector.
+   * Unlike {@link Mat4.translation}, this doesn't make a new one.
+   *
+   * @param out The vector to write into.
+   * @returns `out`.
+   */
+  getTranslation(out: Vec3): Vec3 {
+    out.x = this.a41;
+    out.y = this.a42;
+    out.z = this.a43;
+    return out;
+  }
+
+  /**
+   * Write the scale along each axis into an existing vector: the lengths of
+   * the first, second and third columns. Unlike {@link Mat4.scaling}, this
+   * doesn't make a new one. Assumes there is no shear; values are always
+   * positive, so a negative scale (a mirror) is not recovered.
+   *
+   * @param out The vector to write into.
+   * @returns `out`.
+   */
+  getScaling(out: Vec3): Vec3 {
+    out.x = Math.hypot(this.a11, this.a12, this.a13);
+    out.y = Math.hypot(this.a21, this.a22, this.a23);
+    out.z = Math.hypot(this.a31, this.a32, this.a33);
+    return out;
+  }
+
+  /**
+   * Write the rotation into an existing quaternion, found by dividing each of
+   * the first three columns by its length. Unlike {@link Mat4.rotation}, this
+   * doesn't make a new one. Works for any positive scale, uniform or not, as
+   * long as there is no shear.
+   *
+   * @param out The quaternion to write into.
+   * @returns `out`.
+   */
+  getRotation(out: Quat): Quat {
+    // A zero-length column is left as it is, as Vec3.inverse leaves 0
+    let sx = Math.hypot(this.a11, this.a12, this.a13);
+    let sy = Math.hypot(this.a21, this.a22, this.a23);
+    let sz = Math.hypot(this.a31, this.a32, this.a33);
+    sx = sx === 0 ? 0 : 1 / sx;
+    sy = sy === 0 ? 0 : 1 / sy;
+    sz = sz === 0 ? 0 : 1 / sz;
+
+    const sm11 = this.a11 * sx;
+    const sm12 = this.a12 * sx;
+    const sm13 = this.a13 * sx;
+
+    const sm21 = this.a21 * sy;
+    const sm22 = this.a22 * sy;
+    const sm23 = this.a23 * sy;
+
+    const sm31 = this.a31 * sz;
+    const sm32 = this.a32 * sz;
+    const sm33 = this.a33 * sz;
+
+    const trace = sm11 + sm22 + sm33;
+    let S = 0;
+
+    if (trace > 0) {
+      S = Math.sqrt(trace + 1.0) * 2;
+      out.x = (sm23 - sm32) / S;
+      out.y = (sm31 - sm13) / S;
+      out.z = (sm12 - sm21) / S;
+      out.w = 0.25 * S;
+    } else if (sm11 > sm22 && sm11 > sm33) {
+      S = Math.sqrt(1.0 + sm11 - sm22 - sm33) * 2;
+      out.x = 0.25 * S;
+      out.y = (sm12 + sm21) / S;
+      out.z = (sm31 + sm13) / S;
+      out.w = (sm23 - sm32) / S;
+    } else if (sm22 > sm33) {
+      S = Math.sqrt(1.0 + sm22 - sm11 - sm33) * 2;
+      out.x = (sm12 + sm21) / S;
+      out.y = 0.25 * S;
+      out.z = (sm23 + sm32) / S;
+      out.w = (sm31 - sm13) / S;
+    } else {
+      S = Math.sqrt(1.0 + sm33 - sm11 - sm22) * 2;
+      out.x = (sm31 + sm13) / S;
+      out.y = (sm23 + sm32) / S;
+      out.z = 0.25 * S;
+      out.w = (sm12 - sm21) / S;
+    }
+    return out;
+  }
+
+  /**
+   * Write the 16 elements into an existing array in column-major order,
+   * starting at `offset`. Unlike {@link Mat4.array}, this doesn't make a new
+   * array, so use it to fill a `Float32Array` for `uniformMatrix4fv` every
+   * frame.
+   *
+   * @example
+   * ```ts
+   * const buffer = new Float32Array(16);
+   * gl.uniformMatrix4fv(location, false, model.toArray(buffer));
+   * ```
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write the first element to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.a11;
+    out[offset + 1] = this.a12;
+    out[offset + 2] = this.a13;
+    out[offset + 3] = this.a14;
+    out[offset + 4] = this.a21;
+    out[offset + 5] = this.a22;
+    out[offset + 6] = this.a23;
+    out[offset + 7] = this.a24;
+    out[offset + 8] = this.a31;
+    out[offset + 9] = this.a32;
+    out[offset + 10] = this.a33;
+    out[offset + 11] = this.a34;
+    out[offset + 12] = this.a41;
+    out[offset + 13] = this.a42;
+    out[offset + 14] = this.a43;
+    out[offset + 15] = this.a44;
+    return out;
   }
 
   // Element accessors. aCR is column C, row R.
@@ -973,80 +1167,32 @@ class Mat4 {
     return Math.hypot(...this.array);
   }
 
-  /** The translation (`a41`, `a42`, `a43`), as a new {@link Vec3}. */
+  /**
+   * The translation (`a41`, `a42`, `a43`), as a new {@link Vec3}. Use
+   * {@link Mat4.getTranslation} to write it into a vector you already have.
+   */
   get translation(): Vec3 {
-    return new Vec3(this.a41, this.a42, this.a43);
+    return this.getTranslation(new Vec3());
   }
 
   /**
    * The scale along each axis, as a new {@link Vec3}: the lengths of the first,
    * second and third columns. Assumes there is no shear; values are always
-   * positive, so a negative scale (a mirror) is not recovered.
+   * positive, so a negative scale (a mirror) is not recovered. Use
+   * {@link Mat4.getScaling} to write it into a vector you already have.
    */
   get scaling(): Vec3 {
-    return new Vec3(
-      Math.hypot(this.a11, this.a12, this.a13),
-      Math.hypot(this.a21, this.a22, this.a23),
-      Math.hypot(this.a31, this.a32, this.a33)
-    );
+    return this.getScaling(new Vec3());
   }
 
   /**
    * The rotation, as a new {@link Quat}, found by dividing each of the first
    * three columns by its length ({@link Mat4.scaling}). Works for any
-   * positive scale, uniform or not, as long as there is no shear.
+   * positive scale, uniform or not, as long as there is no shear. Use
+   * {@link Mat4.getRotation} to write it into a quaternion you already have.
    */
   get rotation(): Quat {
-    const scale = this.scaling.inverse();
-
-    const sm11 = this.a11 * scale.x;
-    const sm12 = this.a12 * scale.x;
-    const sm13 = this.a13 * scale.x;
-
-    const sm21 = this.a21 * scale.y;
-    const sm22 = this.a22 * scale.y;
-    const sm23 = this.a23 * scale.y;
-
-    const sm31 = this.a31 * scale.z;
-    const sm32 = this.a32 * scale.z;
-    const sm33 = this.a33 * scale.z;
-
-    const trace = sm11 + sm22 + sm33;
-    let S = 0;
-
-    if (trace > 0) {
-      S = Math.sqrt(trace + 1.0) * 2;
-      return new Quat(
-        (sm23 - sm32) / S,
-        (sm31 - sm13) / S,
-        (sm12 - sm21) / S,
-        0.25 * S
-      );
-    } else if (sm11 > sm22 && sm11 > sm33) {
-      S = Math.sqrt(1.0 + sm11 - sm22 - sm33) * 2;
-      return new Quat(
-        0.25 * S,
-        (sm12 + sm21) / S,
-        (sm31 + sm13) / S,
-        (sm23 - sm32) / S
-      );
-    } else if (sm22 > sm33) {
-      S = Math.sqrt(1.0 + sm22 - sm11 - sm33) * 2;
-      return new Quat(
-        (sm12 + sm21) / S,
-        0.25 * S,
-        (sm23 + sm32) / S,
-        (sm31 - sm13) / S
-      );
-    } else {
-      S = Math.sqrt(1.0 + sm33 - sm11 - sm22) * 2;
-      return new Quat(
-        (sm31 + sm13) / S,
-        (sm23 + sm32) / S,
-        0.25 * S,
-        (sm12 - sm21) / S
-      );
-    }
+    return this.getRotation(new Quat());
   }
 
   /**
@@ -1075,9 +1221,32 @@ class Mat4 {
     };
   }
 
-  /** The determinant of the matrix. */
+  /**
+   * The determinant of the matrix. A matrix with a determinant of 0 can't be
+   * inverted, so check it before {@link Mat4.invert} if you need to know:
+   *
+   * ```ts
+   * if (m.determinant) inverse.resetToMat4(m).invert();
+   * ```
+   */
   get determinant(): number {
-    return this.determinantFunction.determinant;
+    const a11 = this.a11, a12 = this.a12, a13 = this.a13, a14 = this.a14;
+    const a21 = this.a21, a22 = this.a22, a23 = this.a23, a24 = this.a24;
+    const a31 = this.a31, a32 = this.a32, a33 = this.a33, a34 = this.a34;
+    const a41 = this.a41, a42 = this.a42, a43 = this.a43, a44 = this.a44;
+    const b00 = a11 * a22 - a12 * a21;
+    const b01 = a11 * a23 - a13 * a21;
+    const b02 = a11 * a24 - a14 * a21;
+    const b03 = a12 * a23 - a13 * a22;
+    const b04 = a12 * a24 - a14 * a22;
+    const b05 = a13 * a24 - a14 * a23;
+    const b06 = a31 * a42 - a32 * a41;
+    const b07 = a31 * a43 - a33 * a41;
+    const b08 = a31 * a44 - a34 * a41;
+    const b09 = a32 * a43 - a33 * a42;
+    const b10 = a32 * a44 - a34 * a42;
+    const b11 = a33 * a44 - a34 * a43;
+    return b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
   }
 
   /** The 16 elements as a new array, in column-major order, ready to pass to WebGL. */
@@ -1233,45 +1402,7 @@ class Mat4 {
    * @returns A new matrix.
    */
   static fromRotationTranslationScale(q: QuatLike, v: Vec3Like, s: Vec3Like): Mat4 {
-    const qa = Array.isArray(q) ? q : [q.x, q.y, q.z, q.w];
-    const va = Array.isArray(v) ? v : [v.x, v.y, v.z];
-    const sa = Array.isArray(s) ? s : [s.x, s.y, s.z];
-
-    const x2 = qa[0] + qa[0],
-      y2 = qa[1] + qa[1],
-      z2 = qa[2] + qa[2];
-
-    const xx = qa[0] * x2,
-      xy = qa[0] * y2,
-      xz = qa[0] * z2,
-      yy = qa[1] * y2,
-      yz = qa[1] * z2,
-      zz = qa[2] * z2,
-      wx = qa[3] * x2,
-      wy = qa[3] * y2,
-      wz = qa[3] * z2,
-      sx = sa[0],
-      sy = sa[1],
-      sz = sa[2];
-
-    return new Mat4(
-      (1 - (yy + zz)) * sx,
-      (xy + wz) * sx,
-      (xz - wy) * sx,
-      0,
-      (xy - wz) * sy,
-      (1 - (xx + zz)) * sy,
-      (yz + wx) * sy,
-      0,
-      (xz + wy) * sz,
-      (yz - wx) * sz,
-      (1 - (xx + yy)) * sz,
-      0,
-      va[0],
-      va[1],
-      va[2],
-      1
-    );
+    return new Mat4().resetToRotationTranslationScale(q, v, s);
   }
 
   /**

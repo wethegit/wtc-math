@@ -39,7 +39,9 @@ interface V4Q {
   wz: Vec2Like;
   ww: Vec2Like;
   reset(...args: number[]): V4Q;
-  resetToVector(v: V4Q): V4Q;
+  resetToVector(v: Vec4Like): V4Q;
+  lerp(vector: V4Q, t: number): V4Q;
+  lerpNew(vector: V4Q, t: number): V4Q;
   clone(): V4Q;
   rotateX(origin: V4Q, rad: number): V4Q;
   rotateXNew(origin: V4Q, rad: number): V4Q;
@@ -136,14 +138,18 @@ class Vec4 implements V4Q {
   }
 
   /**
-   * Copy the components of another vector into this one, in place. Does
-   * nothing if `v` is not a Vec4 instance (a Quat counts, as it extends Vec4).
+   * Copy the components of another vector into this one, in place. Accepts a
+   * Vec4 or Quat, any `{x, y, z, w}` object or an `[x, y, z, w]` array; for an
+   * array, missing or `NaN` values are filled in as {@link Vec4.reset} does
+   * (0 on a Vec4, the identity values on a Quat). Anything that isn't an
+   * object or array is ignored.
    *
    * @param v The vector to copy from.
    * @returns This vector, for chaining.
    */
-  resetToVector(v: V4Q): V4Q {
-    if (v instanceof Vec4) {
+  resetToVector(v: Vec4Like): V4Q {
+    if (Array.isArray(v)) return this.reset(v[0], v[1], v[2], v[3]);
+    if (v !== null && typeof v === "object") {
       this.x = v.x;
       this.y = v.y;
       this.z = v.z;
@@ -830,6 +836,63 @@ class Vec4 implements V4Q {
    */
   fractNew(): V4Q {
     return this.clone().fract();
+  }
+
+  /**
+   * Move this vector `t` of the way towards another, in place: the in-place
+   * form of {@link Vec4.lerp | Vec4.lerp}. `t` is not clamped, so values
+   * outside 0 to 1 extrapolate.
+   *
+   * @example
+   * ```ts
+   * // Ease towards a target each frame without making a new vector
+   * position.lerp(target, 0.1);
+   * ```
+   *
+   * @param vector The vector to move towards, reached when `t` is 1.
+   * @param t The interpolation amount.
+   * @returns This vector, for chaining.
+   */
+  lerp(vector: V4Q, t: number): V4Q {
+    this.x += t * (vector.x - this.x);
+    this.y += t * (vector.y - this.y);
+    this.z += t * (vector.z - this.z);
+    this.w += t * (vector.w - this.w);
+    return this;
+  }
+
+  /**
+   * Like {@link Vec4#lerp | lerp}, but returns a new vector and leaves this one unchanged.
+   *
+   * @param vector The vector to move towards, reached when `t` is 1.
+   * @param t The interpolation amount.
+   * @returns A new vector.
+   */
+  lerpNew(vector: V4Q, t: number): V4Q {
+    return this.clone().lerp(vector, t);
+  }
+
+  /**
+   * Write the x, y, z and w components into an existing array, starting at
+   * `offset`. Unlike {@link Vec4.array}, this doesn't make a new array, so
+   * use it to fill a typed array for a uniform or vertex buffer every frame.
+   *
+   * @example
+   * ```ts
+   * const positions = new Float32Array(points.length * 4);
+   * points.forEach((p, i) => p.toArray(positions, i * 4));
+   * ```
+   *
+   * @param out The array to write into, such as a `Float32Array`.
+   * @param offset The index to write the first component to.
+   * @returns `out`.
+   */
+  toArray<T extends number[] | Float32Array | Float64Array>(out: T, offset: number = 0): T {
+    out[offset] = this.x;
+    out[offset + 1] = this.y;
+    out[offset + 2] = this.z;
+    out[offset + 3] = this.w;
+    return out;
   }
 
   // Getters and setters
